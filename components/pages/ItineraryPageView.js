@@ -35,6 +35,7 @@ export default function ItineraryPage() {
   const [selectedDay, setSelectedDay] = useState('all');
   const [lang, setLang] = useState('en');
   const [isLoading, setIsLoading] = useState(true);
+  const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
     setLang(getSavedLang());
@@ -69,7 +70,12 @@ export default function ItineraryPage() {
 
         const authRaw = localStorage.getItem('catatstruk_auth_v1');
         const auth = authRaw ? JSON.parse(authRaw) : null;
-        const headers = auth?.token ? { Authorization: `Bearer ${auth.token}` } : {};
+        if (!auth?.token || !auth?.user?.username) {
+          window.location.replace('/login');
+          return;
+        }
+        if (active) setAuthReady(true);
+        const headers = { Authorization: `Bearer ${auth.token}` };
 
         const reqs = [
           fetch('/api/itineraries', { headers })
@@ -231,6 +237,16 @@ export default function ItineraryPage() {
     dayMap.get(d).push(it);
   });
   const sortedDays = Array.from(dayMap.keys()).sort((a, b) => a - b);
+
+  if (!authReady) {
+    return (
+      <LoadingOverlay
+        visible={true}
+        text={t.navLoading || 'Memeriksa sesi…'}
+        ariaLabel={t.navLoading || 'Memeriksa sesi'}
+      />
+    );
+  }
 
   return (
     <div className="app-shell">

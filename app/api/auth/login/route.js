@@ -1,5 +1,15 @@
 import { NextResponse } from 'next/server';
-import { getUserByUsername, getUserByEmail, verifyPassword, sanitizeUser, signToken, decryptField } from '@/lib/server/auth-service';
+import {
+  getUserByUsername,
+  getUserByEmail,
+  verifyPassword,
+  sanitizeUser,
+  signToken,
+  decryptField,
+  getPasswordAttemptStatus,
+  recordFailedPasswordAttempt,
+  clearPasswordAttempts,
+} from '@/lib/server/auth-service';
 import { sendTemplateEmail } from '@/lib/server/email-service';
 import { writeAuditLog } from '@/lib/server/audit-service';
 
@@ -32,10 +42,60 @@ export async function POST(request) {
       );
     }
 
-    if (!verifyPassword(password, row.password)) {
-      await writeAuditLog({ actor: username, action: 'AUTH_LOGIN', target: username, status: 'failed', details: 'Invalid password', request });
-      return NextResponse.json({ ok: false, error: 'Username atau password salah.' }, { status: 401 });
+    const attemptStatus = getPasswordAttemptStatus(row.username);
+    if (attemptStatus.locked) {
+      return NextResponse.json(
+        {
+          ok: false,
+          locked: true,
+          attempts: attemptStatus.attempts,
+          maxAttempts: attemptStatus.maxAttempts,
+          cooldownRemaining: 0,
+          error: `Akun terkunci karena salah password ${attemptStatus.attempts}/${attemptStatus.maxAttempts} kali. Silakan verifikasi email dengan kode OTP untuk membuka kunci.`,
+        },
+        { status: 423 }
+      );
     }
+    if (attemptStatus.cooldownRemaining > 0) {
+      return NextResponse.json(
+        {
+          ok: false,
+          locked: false,
+          attempts: attemptStatus.attempts,
+          maxAttempts: attemptStatus.maxAttempts,
+          cooldownRemaining: attemptStatus.cooldownRemaining,
+          error: `Terlalu cepat. Tunggu ${attemptStatus.cooldownRemaining} detik sebelum mencoba password lagi (${attemptStatus.attempts}/${attemptStatus.maxAttempts} salah).`,
+        },
+        { status: 429 }
+      );
+    }
+
+    if (!verifyPassword(password, row.password)) {
+      const nextStatus = recordFailedPasswordAttempt(row.username);
+      await writeAuditLog({
+        actor: row.username,
+        action: 'AUTH_LOGIN',
+        target: row.username,
+        status: 'failed',
+        details: `Invalid password (${nextStatus.attempts}/${nextStatus.maxAttempts})`,
+        request,
+      });
+      return NextResponse.json(
+        {
+          ok: false,
+          locked: nextStatus.locked,
+          attempts: nextStatus.attempts,
+          maxAttempts: nextStatus.maxAttempts,
+          cooldownRemaining: nextStatus.cooldownRemaining,
+          error: nextStatus.locked
+            ? `Password salah ${nextStatus.attempts}/${nextStatus.maxAttempts} kali. Akun otomatis terkunci — verifikasi email dengan kode OTP untuk membuka kunci.`
+            : `Password salah (${nextStatus.attempts}/${nextStatus.maxAttempts}). Maksimal ${nextStatus.maxAttempts}x salah. Tunggu ${nextStatus.cooldownRemaining} detik sebelum percobaan berikutnya.`,
+        },
+        { status: nextStatus.locked ? 423 : 401 }
+      );
+    }
+
+    clearPasswordAttempts(row.username);
 
     const user = sanitizeUser(row);
     await writeAuditLog({ actor: user.username, action: 'AUTH_LOGIN', target: user.username, status: 'success', request });

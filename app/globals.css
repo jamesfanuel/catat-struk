@@ -7018,3 +7018,66 @@ input[type="date"]:focus {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ============================================================
+   DEDICATED LOGIN PAGE (/login)
+   ============================================================ */
+.login-page-shell {
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+
+.login-page-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.login-page-topbar .brand {
+  min-width: 0;
+  gap: 12px;
+}
+
+.login-page-topbar .lang-dropdown-wrap {
+  flex-shrink: 0;
+}
+
+.login-page-topbar .lang-toggle-btn {
+  width: auto;
+  min-width: auto;
+  height: 38px;
+  padding: 0 11px;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 12px;
+}
+
+.login-page-card {
+  padding: 24px 22px;
+  border-radius: 22px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.1);
+}
+
+@media (max-width: 560px) {
+  .login-page-shell {
+    padding: 18px 14px 32px;
+    gap: 14px;
+  }
+
+  .login-page-topbar {
+    gap: 12px;
+  }
+
+  .login-page-card {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+}

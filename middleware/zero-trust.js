@@ -13,6 +13,7 @@ export const PUBLIC_API_PATHS = new Set([
   '/api/auth/login',
   '/api/auth/register',
   '/api/auth/send-otp',
+  '/api/auth/unlock-otp',
   '/api/admin/login',
   '/api/version',
 ]);

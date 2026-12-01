@@ -196,6 +196,7 @@ export default function SocialPage() {
   const [lang, setLang] = useState('en');
   const [currentUsername, setCurrentUsername] = useState('premium');
   const [isLoading, setIsLoading] = useState(true);
+  const [authReady, setAuthReady] = useState(false);
 
   // Composer state for sharing user's own review
   const [showComposer, setShowComposer] = useState(false);
@@ -226,6 +227,11 @@ export default function SocialPage() {
       try {
         const authRaw = localStorage.getItem('catatstruk_auth_v1');
         const auth = authRaw ? JSON.parse(authRaw) : null;
+        if (!auth?.token || !auth?.user?.username) {
+          window.location.replace('/login');
+          return;
+        }
+        if (active) setAuthReady(true);
         if (auth?.user?.username) setCurrentUsername(auth.user.username);
 
         const rawTx = localStorage.getItem('catatstruk_transactions_v1');
@@ -536,6 +542,16 @@ export default function SocialPage() {
     ko: { postBtn: '+ 리뷰 작성', closeBtn: '✕ 닫기', allUsers: '모든 친구', searchPh: '@친구, 장소, 메뉴, 태그 검색...', locPh: '📍 도시/지역 필터...', allCat: '전체', newest: '🆕 최신순', showAll: '전체 보기', postsCount: '개의 게시물', privacyGuide: '🔒 친구 전용 저널: 본인과 친구 목록에 있는 사용자의 게시물만 볼 수 있습니다. @username을 클릭해 전체 게시물을 확인하세요.' },
     zh: { postBtn: '+ 发布动态', closeBtn: '✕ 关闭', allUsers: '全部好友', searchPh: '搜索 @好友、地点、菜单或标签...', locPh: '📍 筛选城市 / 区域...', allCat: '全部', newest: '🆕 最新发布', showAll: '查看全部', postsCount: '条社交日志', privacyGuide: '🔒 仅限好友可见：你只能查看自己和好友列表中的动态。点击任意 @用户名 即可查看 TA 的所有分享。' },
   }[lang] || { postBtn: '+ Post Review', closeBtn: '✕ Close', allUsers: 'All Friends', searchPh: 'Search @friend, place, menu, tag...', locPh: '📍 Filter city / area...', allCat: 'All', newest: '🆕 Newest', showAll: 'Show All', postsCount: 'posts in Social Journal', privacyGuide: '🔒 Friends-Only Journal: You can only see posts from yourself and users in your Friend List.' };
+
+  if (!authReady) {
+    return (
+      <LoadingOverlay
+        visible={true}
+        text={t.navLoading || 'Memeriksa sesi…'}
+        ariaLabel={t.navLoading || 'Memeriksa sesi'}
+      />
+    );
+  }
 
   return (
     <div className="app-shell">

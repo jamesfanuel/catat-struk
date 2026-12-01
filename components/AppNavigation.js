@@ -42,7 +42,14 @@ export default function AppNavigation({ showWhatsNew = true }) {
   const [lockReason, setLockReason] = useState('route');
   const [unlockPassword, setUnlockPassword] = useState('');
   const [unlockError, setUnlockError] = useState('');
+  const [unlockInfo, setUnlockInfo] = useState('');
   const [unlockBusy, setUnlockBusy] = useState(false);
+  const [unlockAttempts, setUnlockAttempts] = useState(0);
+  const [unlockCooldown, setUnlockCooldown] = useState(0);
+  const [unlockLocked, setUnlockLocked] = useState(false);
+  const [unlockOtp, setUnlockOtp] = useState('');
+  const [unlockOtpToken, setUnlockOtpToken] = useState('');
+  const [unlockMaskedEmail, setUnlockMaskedEmail] = useState('');
   const [friendReqCount, setFriendReqCount] = useState(0);
 
   useEffect(() => {
@@ -95,16 +102,45 @@ export default function AppNavigation({ showWhatsNew = true }) {
 
       const authRaw = localStorage.getItem('catatstruk_auth_v1');
       const auth = authRaw ? JSON.parse(authRaw) : null;
+      if (!auth?.token || !auth?.user?.username) {
+        if (pathname !== '/login') {
+          window.location.replace('/login');
+          return;
+        }
+      }
       const uname = auth?.user?.username || '';
       const uemail = auth?.user?.email || '';
       const avatar = uname ? (localStorage.getItem(`catatstruk_avatar_${uname}`) || '') : '';
       setUserInfo({
         username: uname || 'Guest',
-        email: uemail || (lang === 'en' ? 'Not signed in' : 'Belum login'),
+        email: uemail || (initialLang === 'en' ? 'Not signed in' : 'Belum login'),
         initial: (uname || 'U').slice(0, 1).toUpperCase(),
         avatar,
       });
     } catch { }
+
+    const onAuthUpdated = (e) => {
+      const u = e?.detail;
+      if (!u?.username) return;
+      const avatar = localStorage.getItem(`catatstruk_avatar_${u.username}`) || '';
+      setUserInfo({
+        username: u.username,
+        email: u.email || '',
+        initial: u.username.slice(0, 1).toUpperCase(),
+        avatar,
+      });
+    };
+    const onStorage = (e) => {
+      if (e.key === 'catatstruk_auth_v1' && !e.newValue && pathname !== '/login') {
+        window.location.replace('/login');
+      }
+    };
+    window.addEventListener('catatstruk-auth-updated', onAuthUpdated);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('catatstruk-auth-updated', onAuthUpdated);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   // Tutup drawer & akhiri animasi transisi otomatis saat route baru termuat + cek Page Lock
@@ -189,11 +225,96 @@ export default function AppNavigation({ showWhatsNew = true }) {
     };
   }, [pathname]);
 
-  const handleUnlockSubmit = async (e) => {
-    e.preventDefault();
-    if (!unlockPassword || unlockBusy) return;
+  useEffect(() => {
+    if (unlockCooldown <= 0) return;
+    const t = setInterval(() => {
+      setUnlockCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [unlockCooldown]);
+
+  const handleSendUnlockOtp = async () => {
+    if (unlockBusy) return;
     setUnlockBusy(true);
     setUnlockError('');
+    setUnlockInfo('');
+    try {
+      const authRaw = localStorage.getItem('catatstruk_auth_v1');
+      const auth = authRaw ? JSON.parse(authRaw) : null;
+      const res = await fetch('/api/auth/unlock-otp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'send',
+          identifier: auth?.user?.username || userInfo.username,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setUnlockError(data.error || (lang === 'en' ? 'Failed to send OTP.' : 'Gagal mengirim OTP.'));
+        setUnlockBusy(false);
+        return;
+      }
+      setUnlockOtpToken(data.otpToken || '');
+      setUnlockMaskedEmail(data.maskedEmail || '');
+      setUnlockInfo(data.message || (lang === 'en' ? 'OTP sent to your email.' : 'Kode OTP dikirim ke email Anda.'));
+    } catch {
+      setUnlockError(lang === 'en' ? 'Failed to send OTP.' : 'Gagal mengirim OTP.');
+    }
+    setUnlockBusy(false);
+  };
+
+  const handleVerifyUnlockOtp = async (e) => {
+    e.preventDefault();
+    if (!unlockOtp.trim() || !unlockOtpToken || unlockBusy) return;
+    setUnlockBusy(true);
+    setUnlockError('');
+    setUnlockInfo('');
+    try {
+      const authRaw = localStorage.getItem('catatstruk_auth_v1');
+      const auth = authRaw ? JSON.parse(authRaw) : null;
+      const res = await fetch('/api/auth/unlock-otp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: 'verify',
+          identifier: auth?.user?.username || userInfo.username,
+          otp: unlockOtp.trim(),
+          otpToken: unlockOtpToken,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setUnlockError(data.error || (lang === 'en' ? 'Invalid OTP code.' : 'Kode OTP tidak valid.'));
+        setUnlockBusy(false);
+        return;
+      }
+      setUnlockAttempts(0);
+      setUnlockLocked(false);
+      setUnlockCooldown(0);
+      setUnlockOtp('');
+      setUnlockOtpToken('');
+      setUnlockMaskedEmail('');
+      setUnlockPassword('');
+      setUnlockInfo(data.message || (lang === 'en' ? 'Email verified! Enter your password.' : 'Verifikasi email berhasil! Masukkan password Anda.'));
+    } catch {
+      setUnlockError(lang === 'en' ? 'OTP verification failed.' : 'Verifikasi OTP gagal.');
+    }
+    setUnlockBusy(false);
+  };
+
+  const handleUnlockSubmit = async (e) => {
+    e.preventDefault();
+    if (!unlockPassword || unlockBusy || unlockLocked || unlockCooldown > 0) return;
+    setUnlockBusy(true);
+    setUnlockError('');
+    setUnlockInfo('');
     try {
       const authRaw = localStorage.getItem('catatstruk_auth_v1');
       const auth = authRaw ? JSON.parse(authRaw) : null;
@@ -210,6 +331,11 @@ export default function AppNavigation({ showWhatsNew = true }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
+        if (typeof data.attempts === 'number') {
+          setUnlockAttempts(data.attempts);
+          setUnlockLocked(Boolean(data.locked) || data.attempts >= 5);
+          setUnlockCooldown(data.locked ? 0 : Math.max(0, Number(data.cooldownRemaining) || 0));
+        }
         setUnlockError(data.error || (lang === 'en' ? 'Incorrect password.' : 'Password salah.'));
         setUnlockBusy(false);
         return;
@@ -218,6 +344,9 @@ export default function AppNavigation({ showWhatsNew = true }) {
       localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
       setUnlockPassword('');
       setUnlockError('');
+      setUnlockAttempts(0);
+      setUnlockCooldown(0);
+      setUnlockLocked(false);
       setScreenLocked(false);
     } catch {
       setUnlockError(lang === 'en' ? 'Verification failed.' : 'Gagal memverifikasi password.');
@@ -337,21 +466,18 @@ export default function AppNavigation({ showWhatsNew = true }) {
     setScreenLocked(false);
     setUnlockPassword('');
     setUnlockError('');
+    setFriendReqCount(0);
     setUserInfo({ username: '', email: '', initial: 'U', avatar: '' });
     try {
       localStorage.removeItem('catatstruk_auth_v1');
       localStorage.removeItem('catatstruk_sheet_session_v1');
+      localStorage.removeItem('catatstruk_transactions_v1');
+      localStorage.removeItem('catatstruk_groups_v1');
       localStorage.removeItem(LAST_ACTIVITY_KEY);
       sessionStorage.removeItem(UNLOCKED_PATH_KEY);
       sessionStorage.removeItem('catatstruk_freq_toasted');
     } catch { }
-    if (pathname === '/') {
-      window.dispatchEvent(new CustomEvent('catatstruk-logout'));
-      const loginModal = document.getElementById('modal-login');
-      if (loginModal) loginModal.classList.remove('hidden');
-    } else {
-      window.location.replace('/');
-    }
+    window.location.replace('/login');
   };
 
   return (
@@ -861,39 +987,107 @@ export default function AppNavigation({ showWhatsNew = true }) {
                     : `Demi keamanan, masukkan ulang password @${userInfo.username || 'user'} untuk membuka halaman ini.`)}
               </p>
             </div>
-            <form onSubmit={handleUnlockSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div className="field">
-                <label htmlFor="lock-screen-password">Password</label>
-                <PasswordInput
-                  id="lock-screen-password"
-                  value={unlockPassword}
-                  onChange={(e) => setUnlockPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                  placeholder={lang === 'en' ? 'Enter your password' : 'Masukkan password Anda'}
-                />
-              </div>
-              {unlockError && <p className="form-error">{unlockError}</p>}
-              <button type="submit" className="btn btn-primary btn-full" disabled={unlockBusy}>
-                {unlockBusy
-                  ? (lang === 'en' ? 'Verifying...' : 'Memverifikasi...')
-                  : (lang === 'en' ? 'Unlock Page' : 'Buka Kunci')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-full"
-                onClick={() => {
-                  try {
-                    sessionStorage.removeItem(UNLOCKED_PATH_KEY);
-                    localStorage.removeItem(LAST_ACTIVITY_KEY);
-                  } catch { }
-                  setScreenLocked(false);
-                  handleLogout();
-                }}
-              >
-                {lang === 'en' ? 'Sign Out' : 'Keluar Akun'}
-              </button>
-            </form>
+            {unlockLocked ? (
+              <form onSubmit={handleVerifyUnlockOtp} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <p className="form-error">
+                  {lang === 'en'
+                    ? `Locked (${unlockAttempts}/5 failed attempts). Verify email with OTP to unlock.`
+                    : `Terkunci (${unlockAttempts}/5x salah password). Verifikasi email dengan OTP untuk membuka kunci.`}
+                </p>
+                {!unlockOtpToken ? (
+                  <button type="button" className="btn btn-primary btn-full" onClick={handleSendUnlockOtp} disabled={unlockBusy}>
+                    {lang === 'en' ? 'Send Email OTP' : 'Kirim Kode OTP ke Email'}
+                  </button>
+                ) : (
+                  <>
+                    <div className="field">
+                      <label htmlFor="lock-screen-otp">
+                        {lang === 'en' ? `OTP (${unlockMaskedEmail || 'Email'})` : `Kode OTP (${unlockMaskedEmail || 'Email'})`}
+                      </label>
+                      <div className="input-with-btn">
+                        <input
+                          type="text"
+                          id="lock-screen-otp"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={unlockOtp}
+                          onChange={(e) => setUnlockOtp(e.target.value)}
+                          placeholder={lang === 'en' ? '6-digit OTP' : '6 digit OTP'}
+                          required
+                        />
+                        <button type="button" className="btn btn-secondary" onClick={handleSendUnlockOtp} disabled={unlockBusy}>
+                          {lang === 'en' ? 'Resend' : 'Kirim Ulang'}
+                        </button>
+                      </div>
+                    </div>
+                    <button type="submit" className="btn btn-primary btn-full" disabled={unlockBusy}>
+                      {lang === 'en' ? 'Verify OTP & Unlock' : 'Verifikasi OTP'}
+                    </button>
+                  </>
+                )}
+                {unlockInfo && <p className="muted" style={{ color: 'var(--primary)', fontWeight: 600 }}>{unlockInfo}</p>}
+                {unlockError && <p className="form-error">{unlockError}</p>}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-full"
+                  onClick={() => {
+                    try {
+                      sessionStorage.removeItem(UNLOCKED_PATH_KEY);
+                      localStorage.removeItem(LAST_ACTIVITY_KEY);
+                    } catch { }
+                    setScreenLocked(false);
+                    handleLogout();
+                  }}
+                >
+                  {lang === 'en' ? 'Sign Out' : 'Keluar Akun'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleUnlockSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className="field">
+                  <label htmlFor="lock-screen-password">Password</label>
+                  <PasswordInput
+                    id="lock-screen-password"
+                    value={unlockPassword}
+                    onChange={(e) => setUnlockPassword(e.target.value)}
+                    disabled={unlockCooldown > 0}
+                    required
+                    autoComplete="current-password"
+                    placeholder={lang === 'en' ? 'Enter your password' : 'Masukkan password Anda'}
+                  />
+                </div>
+                {unlockAttempts > 0 && (
+                  <p className="muted" style={{ color: '#b45309', fontWeight: 600 }}>
+                    {lang === 'en'
+                      ? `Failed attempts: ${unlockAttempts}/5 (max 5x; wait starts at 5s and doubles 2x each attempt).${unlockCooldown > 0 ? ` Wait ${unlockCooldown}s.` : ''}`
+                      : `Salah password: ${unlockAttempts}/5 (maks 5x; jeda mulai 5 detik dan berlipat 2x tiap salah).${unlockCooldown > 0 ? ` Tunggu ${unlockCooldown} detik.` : ''}`}
+                  </p>
+                )}
+                {unlockInfo && <p className="muted" style={{ color: 'var(--primary)', fontWeight: 600 }}>{unlockInfo}</p>}
+                {unlockError && <p className="form-error">{unlockError}</p>}
+                <button type="submit" className="btn btn-primary btn-full" disabled={unlockBusy || unlockCooldown > 0}>
+                  {unlockBusy
+                    ? (lang === 'en' ? 'Verifying...' : 'Memverifikasi...')
+                    : unlockCooldown > 0
+                      ? (lang === 'en' ? `Wait ${unlockCooldown}s…` : `Tunggu ${unlockCooldown} dtk…`)
+                      : (lang === 'en' ? 'Unlock Page' : 'Buka Kunci')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-full"
+                  onClick={() => {
+                    try {
+                      sessionStorage.removeItem(UNLOCKED_PATH_KEY);
+                      localStorage.removeItem(LAST_ACTIVITY_KEY);
+                    } catch { }
+                    setScreenLocked(false);
+                    handleLogout();
+                  }}
+                >
+                  {lang === 'en' ? 'Sign Out' : 'Keluar Akun'}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}

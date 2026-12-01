@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import AppNavigation from '@/components/AppNavigation';
 import SummaryCard from '@/components/SummaryCard';
 import ReceiptHistoryCard from '@/components/ReceiptHistoryCard';
@@ -11,9 +11,36 @@ import PasswordInput from '@/components/PasswordInput';
 import { initApp } from '@/lib/client/app-client';
 
 export default function DashboardPage() {
+  const [authReady, setAuthReady] = useState(false);
+
   useEffect(() => {
-    initApp();
+    try {
+      const raw = localStorage.getItem('catatstruk_auth_v1');
+      const auth = raw ? JSON.parse(raw) : null;
+      if (!auth?.token || !auth?.user?.username) {
+        window.location.replace('/login');
+        return;
+      }
+      setAuthReady(true);
+    } catch {
+      window.location.replace('/login');
+    }
   }, []);
+
+  useEffect(() => {
+    if (!authReady) return;
+    initApp();
+  }, [authReady]);
+
+  if (!authReady) {
+    return (
+      <LoadingOverlay
+        visible={true}
+        text="Memeriksa sesi…"
+        ariaLabel="Memeriksa sesi"
+      />
+    );
+  }
 
   return (
     <>
@@ -472,64 +499,6 @@ export default function DashboardPage() {
         text="Memverifikasi akun…"
         ariaLabel="Memproses login"
       />
-
-      <div id="modal-login" className="modal modal-center hidden" role="dialog" aria-modal="true" aria-labelledby="modal-login-title">
-        <div className="modal-backdrop"></div>
-        <div className="modal-sheet">
-          <div className="modal-header auth-header" id="auth-modal-header">
-            <div>
-              <span id="auth-mode-badge" className="auth-badge">SIGN IN</span>
-              <h3 id="modal-login-title">Sign In to CatatStruk</h3>
-            </div>
-          </div>
-          <form id="login-form" className="modal-body">
-            <p id="login-subtitle" className="muted">
-              Sign in with your account to view and record receipts.
-            </p>
-
-            <div className="field">
-              <label htmlFor="login-username" id="login-username-label">Username or Email <span className="req-star" aria-hidden="true">*</span></label>
-              <input type="text" id="login-username" required autoComplete="username" placeholder="Enter username or email" />
-            </div>
-
-            <div className="field hidden" id="register-email-wrap">
-              <label htmlFor="login-email">Email (OTP) <span className="req-star" aria-hidden="true">*</span></label>
-              <input type="email" id="login-email" autoComplete="email" placeholder="name@email.com" />
-            </div>
-
-            <div className="field">
-              <label htmlFor="login-password">Password <span className="req-star" aria-hidden="true">*</span></label>
-              <PasswordInput id="login-password" required autoComplete="current-password" placeholder="Enter password" />
-            </div>
-
-            <div className="field hidden" id="register-confirm-wrap">
-              <label htmlFor="login-confirm-password">Confirm Password</label>
-              <PasswordInput id="login-confirm-password" autoComplete="new-password" placeholder="Repeat password" />
-            </div>
-
-            <div className="field hidden" id="register-sheet-wrap">
-              <label htmlFor="login-sheet-url">Google Sheet Link (Optional)</label>
-              <input type="url" id="login-sheet-url" placeholder="https://docs.google.com/spreadsheets/d/..." />
-            </div>
-
-            <div className="field hidden" id="register-otp-wrap">
-              <label htmlFor="login-otp">Email OTP Code (6 Digits)</label>
-              <div className="input-with-btn">
-                <input type="text" id="login-otp" inputMode="numeric" maxLength={6} placeholder="Enter 6-digit OTP" autoComplete="one-time-code" />
-                <button type="button" id="btn-resend-otp" className="btn btn-secondary">Resend</button>
-              </div>
-              <small className="muted">Check your inbox or spam folder.</small>
-            </div>
-
-            <p id="login-error" className="form-error hidden"></p>
-
-            <div className="modal-footer auth-footer-center">
-              <button type="submit" id="btn-login-submit" className="btn btn-primary btn-full">Sign In</button>
-              <button type="button" id="btn-toggle-auth-mode" className="btn btn-secondary btn-full">Don&apos;t have an account? Sign Up</button>
-            </div>
-          </form>
-        </div>
-      </div>
 
       <div id="modal-account" className="modal modal-center hidden" role="dialog" aria-modal="true" aria-labelledby="modal-account-title">
         <div className="modal-backdrop" id="account-modal-backdrop" data-close="modal-account"></div>
