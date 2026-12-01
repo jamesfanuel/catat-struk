@@ -5,6 +5,7 @@ import {
   deleteGroup,
   addFriendByEmail,
   respondFriendRequest,
+  assignFriendToGroups,
   removeFriend,
 } from '@/lib/server/friends-service';
 import { writeAuditLog } from '@/lib/server/audit-service';
@@ -44,6 +45,15 @@ export async function POST(request) {
         return NextResponse.json({ ok: false, error: res.error }, { status: res.status || 400 });
       }
       await writeAuditLog({ actor: username, action: body.action.toUpperCase(), target: String(body.requestId || ''), status: 'success', request });
+      return NextResponse.json({ ok: true, ...res });
+    }
+
+    if (body.action === 'assign_groups') {
+      const res = await assignFriendToGroups(username, body.friendUsername, body.groupNames);
+      if (!res.ok) {
+        return NextResponse.json({ ok: false, error: res.error }, { status: res.status || 400 });
+      }
+      await writeAuditLog({ actor: username, action: 'FRIEND_ASSIGN_GROUPS', target: `${body.friendUsername} -> ${res.groupName}`, status: 'success', request });
       return NextResponse.json({ ok: true, ...res });
     }
 

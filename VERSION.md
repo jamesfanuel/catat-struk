@@ -75,4 +75,10 @@ Pembaruan besar untuk pengalaman mobile, kolaborasi sosial, akurasi scan struk, 
   - Sticky header di Dashboard web (dengan tombol cepat **Upload** & **Manual** khusus di Dashboard), bottom navigation bar yang nyaman di mobile, filter **Top Merchants** (*Total Expenses* vs *Total Visits*), tab **Day 1 / Day 2** dengan subtotal harian di Itinerary, pagination tetap di bawah, serta tanda **Reimburse / Outstanding** sekali klik tanpa modal.
 - **Keamanan Password & Kunci Halaman**:
   - Tombol **Seen / Unseen** (ikon mata) di semua input password & API key.
-  - Kunci keamanan otomatis saat membuka Dashboard atau ketika browser idle lebih dari **15 menit**.
+  - Kunci keamanan otomatis saat membuka Dashboard atau ketika browser idle lebih dari **15 menit**, serta penguncian otomatis setelah **5x salah password** (jeda tunggu mulai 5 detik dan berlipat 2x tiap salah) yang dibuka melalui verifikasi **OTP Email**.
+- **Friend List, Multi-Group & Social Level**:
+  - Grup default **Umum** bebas diedit tanpa batas waktu 24 jam dan anggota dapat di-assign ke **banyak grup sekaligus** (aturan kunci edit 1×24 jam berlaku setelah masuk grup bernama khusus).
+  - Daftar **Friend List** terdedikasi dengan sorting berdasarkan **awal mulai berteman** (terlama/terbaru), **Social Level**, maupun nama.
+  - Fitur **Social Level** (`Lv.1`–`Lv.5`) yang menghitung seberapa sering teman berinteraksi lewat Split Bill maupun transaksi lainnya.
+- **Filter Periode Quarter & Multi-Bulan**:
+  - Filter periode di Dashboard mendukung pemilihan **banyak bulan sekaligus** (Select All / Clear All), pengelompokan per **Quarter (`Q1`–`Q4`)** 3 bulan per baris, serta tombol **Terapkan / Apply**.

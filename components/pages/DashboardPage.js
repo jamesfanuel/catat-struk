@@ -608,8 +608,21 @@ export default function DashboardPage() {
             </div>
 
             <div className="settings-section" style={{ marginTop: '4px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px', flexWrap: 'wrap' }}>
+                <h4 style={{ margin: 0 }}>3. Friend List &amp; Social Level</h4>
+                <select id="friends-sort-select" aria-label="Urutkan Daftar Teman" style={{ width: 'auto', minWidth: '175px', padding: '6px 10px', fontSize: '0.78rem' }}>
+                  <option value="oldest">Awal Berteman (Terlama)</option>
+                  <option value="newest">Terbaru Berteman</option>
+                  <option value="social">Social Level Tertinggi</option>
+                  <option value="name">Nama (A–Z)</option>
+                </select>
+              </div>
+              <ul id="friends-flat-list" className="friends-list"></ul>
+            </div>
+
+            <div className="settings-section" style={{ marginTop: '4px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <h4 style={{ margin: 0 }}>3. Daftar Grup &amp; Anggota</h4>
+                <h4 style={{ margin: 0 }}>4. Daftar Grup &amp; Anggota</h4>
                 <span id="friends-quota-badge" className="merchant-visit-badge">0 / 50 Anggota</span>
               </div>
               <ul id="friends-list" className="friends-list"></ul>
@@ -639,27 +652,18 @@ export default function DashboardPage() {
             </label>
 
             <div className="share-actions-grid">
-              <button type="button" id="btn-share-story" className="btn btn-primary share-story-btn">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <button type="button" id="btn-share-story" className="share-icon-only-btn share-story-btn" title="Share to Instagram Story" aria-label="Share to Instagram Story">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
                   <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
                   <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
                 </svg>
-                <span>Share to IG Story</span>
               </button>
 
-              <button type="button" id="btn-share-threads" className="btn btn-secondary share-threads-btn">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12.186 24C5.467 24 0 18.533 0 11.814 0 5.095 5.467 0 12.186 0c6.719 0 12.186 5.095 12.186 11.814 0 1.25-.19 2.47-.557 3.633a1.144 1.144 0 0 1-1.422.753 1.144 1.144 0 0 1-.754-1.422c.307-.978.465-1.996.465-3.036 0-5.485-4.433-9.947-9.918-9.947-5.485 0-9.918 4.462-9.918 9.947 0 5.485 4.433 9.948 9.918 9.948 3.518 0 6.64-1.847 8.35-4.94a1.145 1.145 0 0 1 1.558-.426 1.144 1.144 0 0 1 .426 1.558C20.407 21.68 16.584 24 12.186 24Zm4.512-14.838a1.144 1.144 0 0 0-1.487.674c-.053.15-.357.94-.855 1.536a3.837 3.837 0 0 1-2.17 1.25c-.247-.464-.543-.913-.888-1.339-1.28-1.583-3.076-2.454-5.056-2.454-3.69 0-6.104 2.808-6.104 6.34 0 3.398 2.27 6.096 5.522 6.564 2.822.406 5.42-.767 6.78-3.064.912-.047 1.838-.28 2.704-.73a5.553 5.553 0 0 0 2.228-2.187 7.785 7.785 0 0 0 .97-3.09c.046-.628-.42-1.164-1.048-1.21-.628-.046-1.164.42-1.21 1.048-.094.88-.38 1.7-.852 2.428-.46.708-1.127 1.233-1.932 1.517-.07.025-.138.05-.208.073-.138-.415-.347-.847-.64-1.269a9.664 9.664 0 0 0-1.248-1.396 6.064 6.064 0 0 0 1.048-1.173c.311-.47.532-1.048.568-1.155a1.144 1.144 0 0 0-.674-1.487ZM8.384 15.696c-1.895-.272-3.235-1.826-3.235-3.753 0-2.072 1.455-3.752 3.528-3.752 1.272 0 2.43.593 3.308 1.68.275.34.508.71.696 1.096-1.472.316-2.73 1.054-3.522 2.062a4.444 4.444 0 0 0-.775 2.667Zm3.868-.696c.49-.66 1.34-1.16 2.373-1.408.318.59.508 1.25.56 1.956-.848.452-1.87.525-2.933-.548Z" />
+              <button type="button" id="btn-share-threads" className="share-icon-only-btn share-threads-btn" title="Share to Threads" aria-label="Share to Threads">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32l-1.757-1.182c.98-1.454 2.513-2.259 4.48-2.259h.044c3.195.02 5.095 2.008 5.265 5.487.105.052.208.106.31.163 1.39.776 2.382 1.882 2.868 3.2.726 1.97.575 4.946-1.718 7.19-1.854 1.815-4.104 2.607-7.28 2.633ZM9.373 14.374c.104 1.077 1.078 1.653 2.41 1.584 1.39-.075 2.448-.893 2.752-2.805a11.79 11.79 0 0 0-2.556-.145c-1.808.104-2.69.814-2.606 1.366Z" />
                 </svg>
-                <span>Share to Threads</span>
-              </button>
-
-              <button type="button" id="btn-share-download" className="btn btn-secondary">
-                Download PNG
-              </button>
-              <button type="button" id="btn-share-copy-caption" className="btn btn-secondary">
-                Copy Caption
               </button>
             </div>
           </div>

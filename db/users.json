@@ -4,7 +4,8 @@
     "email": "premium@example.com",
     "password": "123456",
     "is_premium_until": "9999-01-01",
-    "sheet_url": ""
+    "sheet_url": "",
+    "seen_version": "v1.2"
   },
   {
     "username": "demo",

@@ -493,11 +493,11 @@ export default function AppNavigation({ showWhatsNew = true }) {
             aria-label="Buka Menu Navigasi"
             aria-expanded={menuOpen}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="3" y1="6" x2="21" y2="6" />
-              <line x1="3" y1="12" x2="21" y2="12" />
-              <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
+            <span className={`hamburger-morph${menuOpen ? ' is-open' : ''}`} aria-hidden="true">
+              <span className="hamburger-line"></span>
+              <span className="hamburger-line"></span>
+              <span className="hamburger-line"></span>
+            </span>
           </button>
           <Link href="/" className="brand-link">
             <div className="brand-icon" aria-hidden="true">
@@ -641,10 +641,16 @@ export default function AppNavigation({ showWhatsNew = true }) {
             <span className="sidebar-logo-dot">🧾</span>
             <div>
               <strong>CatatStruk</strong>
-              <small>v1.1 Financial Suite</small>
+              <small>v1.2 Financial Suite</small>
             </div>
           </div>
-          <button type="button" className="icon-btn" onClick={() => setMenuOpen(false)} aria-label="Tutup Menu">&times;</button>
+          <button type="button" className="sidebar-close-btn" onClick={() => setMenuOpen(false)} aria-label="Tutup Menu">
+            <span className={`hamburger-morph${menuOpen ? ' is-open' : ''}`} aria-hidden="true">
+              <span className="hamburger-line"></span>
+              <span className="hamburger-line"></span>
+              <span className="hamburger-line"></span>
+            </span>
+          </button>
         </div>
 
         <nav className="sidebar-nav">
@@ -673,70 +679,6 @@ export default function AppNavigation({ showWhatsNew = true }) {
           </Link>
 
           <div className="sidebar-divider" />
-
-          <button
-            type="button"
-            className="sidebar-nav-item sidebar-mobile-only"
-            onClick={() => {
-              setMenuOpen(false);
-              if (pathname === '/') document.getElementById('input-gallery')?.click();
-              else router.push('/');
-            }}
-          >
-            <span className="sidebar-nav-icon">📸</span>
-            <div>
-              <strong>
-                {lang === 'ja'
-                  ? 'レシート撮影 / アップロード'
-                  : lang === 'es'
-                    ? 'Subir / Escanear Recibo'
-                    : lang === 'id'
-                      ? 'Unggah / Foto Struk'
-                      : 'Upload / Scan Receipt'}
-              </strong>
-              <small>
-                {lang === 'ja'
-                  ? '最大5枚までAI自動解析'
-                  : lang === 'es'
-                    ? 'Escanea hasta 5 recibos con IA'
-                    : lang === 'id'
-                      ? 'Scan hingga 5 struk otomatis'
-                      : 'Scan up to 5 receipts with AI'}
-              </small>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="sidebar-nav-item sidebar-mobile-only"
-            onClick={() => {
-              setMenuOpen(false);
-              if (pathname === '/') document.getElementById('btn-manual')?.click();
-              else router.push('/');
-            }}
-          >
-            <span className="sidebar-nav-icon">✍️</span>
-            <div>
-              <strong>
-                {lang === 'ja'
-                  ? '手入力'
-                  : lang === 'es'
-                    ? 'Ingreso Manual'
-                    : lang === 'id'
-                      ? 'Input Manual'
-                      : 'Manual Entry'}
-              </strong>
-              <small>
-                {lang === 'ja'
-                  ? 'レシートを手動で記録'
-                  : lang === 'es'
-                    ? 'Registra un recibo manualmente'
-                    : lang === 'id'
-                      ? 'Catat struk secara manual'
-                      : 'Record a receipt manually'}
-              </small>
-            </div>
-          </button>
 
           <button
             type="button"
