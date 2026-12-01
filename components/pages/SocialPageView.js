@@ -12,9 +12,9 @@ const SOCIAL_CATEGORIES = [
   { value: 'fnb', icon: '🍔', labelId: 'Food & Beverage', labelEn: 'Food & Beverage', bg1: '#0f766e', bg2: '#064e3b' },
   { value: 'hobby', icon: '🎨', labelId: 'Hobi & Kreatif', labelEn: 'Hobby & Creative', bg1: '#7c3aed', bg2: '#4c1d95' },
   { value: 'travel', icon: '✈️', labelId: 'Travel & Staycation', labelEn: 'Travel & Staycation', bg1: '#0369a1', bg2: '#0c4a6e' },
-  { value: 'hiddengem', icon: '✨', labelId: 'Hidden Gem & Nongkrong', labelEn: 'Hidden Gems & Hangout', bg1: '#b45309', bg2: '#78350f' },
-  { value: 'wellness', icon: '🌿', labelId: 'Self-Care & Wellness', labelEn: 'Self-Care & Wellness', bg1: '#059669', bg2: '#065f46' },
-  { value: 'thrift', icon: '🛍️', labelId: 'Belanja & Thrift', labelEn: 'Shopping & Thrift', bg1: '#be123c', bg2: '#881337' },
+  { value: 'hiddengem', icon: '✨', labelId: 'Hidden Gem', labelEn: 'Hidden Gems', bg1: '#b45309', bg2: '#78350f' },
+  { value: 'wellness', icon: '🌿', labelId: 'Wellness', labelEn: 'Wellness', bg1: '#059669', bg2: '#065f46' },
+  { value: 'thrift', icon: '🛍️', labelId: 'Thrift & Shop', labelEn: 'Thrift & Shop', bg1: '#be123c', bg2: '#881337' },
 ];
 
 function getCatMeta(catValue) {
@@ -23,29 +23,54 @@ function getCatMeta(catValue) {
 
 function mapReceiptCategoryToSocial(rawCat = '') {
   const c = String(rawCat).toLowerCase();
-  if (c.includes('makan') || c.includes('minum') || c.includes('food') || c.includes('kopi')) return 'fnb';
+  if (c.includes('makan') || c.includes('minum') || c.includes('food') || c.includes('kopi') || c.includes('beverage')) return 'fnb';
   if (c.includes('hibur') || c.includes('game') || c.includes('hobi')) return 'hobby';
   if (c.includes('transport') || c.includes('travel') || c.includes('hotel')) return 'travel';
   if (c.includes('sehat') || c.includes('health') || c.includes('salon')) return 'wellness';
-  if (c.includes('belanja') || c.includes('shop')) return 'thrift';
+  if (c.includes('belanja') || c.includes('shop') || c.includes('reward')) return 'thrift';
   return 'hiddengem';
 }
 
 function createFoodPreviewSvg(emoji, title, bg1, bg2) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="440" viewBox="0 0 640 440">
     <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
-    <rect width="640" height="400" fill="url(#g)"/>
-    <circle cx="540" cy="70" r="90" fill="rgba(255,255,255,0.12)"/>
-    <circle cx="90" cy="340" r="110" fill="rgba(255,255,255,0.08)"/>
-    <text x="320" y="195" text-anchor="middle" font-size="96">${emoji}</text>
-    <text x="320" y="275" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="24" fill="rgba(255,255,255,0.92)">${title}</text>
+    <rect width="640" height="440" fill="url(#g)"/>
+    <circle cx="540" cy="80" r="95" fill="rgba(255,255,255,0.12)"/>
+    <circle cx="90" cy="360" r="115" fill="rgba(255,255,255,0.08)"/>
+    <text x="320" y="210" text-anchor="middle" font-size="100">${emoji}</text>
+    <text x="320" y="295" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="24" fill="rgba(255,255,255,0.92)">${title}</text>
   </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function compressSocialPhoto(file, maxWidth = 900, quality = 0.78) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve('');
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve('');
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+        const w = Math.max(1, Math.round((img.width || maxWidth) * scale));
+        const h = Math.max(1, Math.round((img.height || maxWidth) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 const SAMPLE_COMMUNITY_POSTS = [
   {
     id: 'sample_1',
+    username: 'andi.pratama',
     resto: 'Nasi Goreng Kambing Kebon Sirih',
     menu: 'Nasi Goreng Kambing Rempah',
     cat: 'fnb',
@@ -56,9 +81,11 @@ const SAMPLE_COMMUNITY_POSTS = [
     photo: createFoodPreviewSvg('🍛', 'Nasi Goreng Kambing', '#0f766e', '#064e3b'),
     note: 'Legendaris dengan bumbu rempah khas & acar segar, porsi pas buat makan malam.',
     tags: ['#nasigoreng', '#kulinerjakarta'],
+    createdAt: 1795880000000,
   },
   {
     id: 'sample_2',
+    username: 'citra.lestari',
     resto: 'Fore Coffee Senopati',
     menu: 'Butterscotch Sea Salt Latte',
     cat: 'fnb',
@@ -69,9 +96,11 @@ const SAMPLE_COMMUNITY_POSTS = [
     photo: createFoodPreviewSvg('☕', 'Sea Salt Latte', '#0d9488', '#115e59'),
     note: 'Spot WFC tenang, colokan banyak & Wi-Fi kencang.',
     tags: ['#wfc', '#kopisusu'],
+    createdAt: 1795870000000,
   },
   {
     id: 'sample_3',
+    username: 'dewi.anggraini',
     resto: 'Gramedia & Creative Hub',
     menu: 'Workshop Watercolor & Journaling',
     cat: 'hobby',
@@ -82,9 +111,11 @@ const SAMPLE_COMMUNITY_POSTS = [
     photo: createFoodPreviewSvg('🎨', 'Watercolor & Journaling', '#7c3aed', '#4c1d95'),
     note: 'Alat lengkap, cocok buat weekend santai bareng komunitas gambar.',
     tags: ['#hobi', '#journaling'],
+    createdAt: 1795860000000,
   },
   {
     id: 'sample_4',
+    username: 'andi.pratama',
     resto: 'Tebet Eco Park Picnic Spot',
     menu: 'Morning Walk & Coffee Picnic',
     cat: 'hiddengem',
@@ -95,9 +126,11 @@ const SAMPLE_COMMUNITY_POSTS = [
     photo: createFoodPreviewSvg('✨', 'Hidden Gem Picnic', '#b45309', '#78350f'),
     note: 'Datang jam 7 pagi masih sejuk, banyak spot foto estetik gratis.',
     tags: ['#hiddengem', '#healing'],
+    createdAt: 1795850000000,
   },
   {
     id: 'sample_5',
+    username: 'budi.santoso',
     resto: 'Bobobox Pods Dago',
     menu: 'Weekend Short Staycation',
     cat: 'travel',
@@ -108,9 +141,11 @@ const SAMPLE_COMMUNITY_POSTS = [
     photo: createFoodPreviewSvg('✈️', 'Staycation Dago', '#0369a1', '#0c4a6e'),
     note: 'Bersih, check-in gampang via app, dekat banyak cafe sarapan.',
     tags: ['#staycation', '#bandung'],
+    createdAt: 1795840000000,
   },
   {
     id: 'sample_6',
+    username: 'citra.lestari',
     resto: 'Pasar Santa Thrift Corner',
     menu: 'Vintage Jacket & Vinyl Hunting',
     cat: 'thrift',
@@ -121,6 +156,7 @@ const SAMPLE_COMMUNITY_POSTS = [
     photo: createFoodPreviewSvg('🛍️', 'Thrift & Vinyl', '#be123c', '#881337'),
     note: 'Banyak pilihan jaket vintage kondisi mulus & kaset jadul.',
     tags: ['#thrift', '#vinyl'],
+    createdAt: 1795830000000,
   },
 ];
 
@@ -152,9 +188,12 @@ export default function SocialPage() {
   const [query, setQuery] = useState('');
   const [locText, setLocText] = useState('');
   const [coords, setCoords] = useState(null);
-  const [sortBy, setSortBy] = useState('rating-desc');
+  const [sortBy, setSortBy] = useState('newest');
+  const [selectedAuthor, setSelectedAuthor] = useState('');
+  const [friendUsernames, setFriendUsernames] = useState(['andi.pratama', 'budi.santoso', 'citra.lestari', 'dewi.anggraini']);
   const [copiedId, setCopiedId] = useState('');
-  const [lang, setLang] = useState('id');
+  const [lang, setLang] = useState('en');
+  const [currentUsername, setCurrentUsername] = useState('premium');
 
   // Composer state for sharing user's own review
   const [showComposer, setShowComposer] = useState(false);
@@ -166,6 +205,8 @@ export default function SocialPage() {
   const [draftLoc, setDraftLoc] = useState('');
   const [draftNote, setDraftNote] = useState('');
   const [draftTags, setDraftTags] = useState('');
+  const [draftPhotos, setDraftPhotos] = useState([]);
+  const [slideById, setSlideById] = useState({});
   const [postToast, setPostToast] = useState('');
 
   useEffect(() => {
@@ -175,10 +216,14 @@ export default function SocialPage() {
     return () => window.removeEventListener('catatstruk-lang-change', onLang);
   }, []);
 
-  const t = I18N[lang] || I18N.id;
+  const t = I18N[lang] || I18N.en;
 
   useEffect(() => {
     try {
+      const authRaw = localStorage.getItem('catatstruk_auth_v1');
+      const auth = authRaw ? JSON.parse(authRaw) : null;
+      if (auth?.user?.username) setCurrentUsername(auth.user.username);
+
       const rawTx = localStorage.getItem('catatstruk_transactions_v1');
       const txList = rawTx ? JSON.parse(rawTx) : [];
       if (Array.isArray(txList)) setTransactions(txList);
@@ -187,7 +232,20 @@ export default function SocialPage() {
       const postList = rawPosts ? JSON.parse(rawPosts) : [];
       if (Array.isArray(postList)) setUserPosts(postList);
 
-      fetch('/api/social-journal')
+      fetch('/api/friends', {
+        headers: auth?.token ? { Authorization: `Bearer ${auth.token}` } : {},
+      })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.ok && Array.isArray(d.friends)) {
+            setFriendUsernames(d.friends.map((f) => String(f.friend_username || '').toLowerCase()).filter(Boolean));
+          }
+        })
+        .catch(() => { });
+
+      fetch('/api/social-journal', {
+        headers: auth?.token ? { Authorization: `Bearer ${auth.token}` } : {},
+      })
         .then((r) => r.json())
         .then((d) => {
           if (d?.ok && Array.isArray(d.posts) && d.posts.length > 0) {
@@ -206,7 +264,6 @@ export default function SocialPage() {
         .catch(() => { });
     } catch { }
 
-    // Auto-open composer if redirected after saving a receipt (?compose=1&merchant=...)
     try {
       const sp = new URLSearchParams(window.location.search);
       if (sp.get('compose') === '1') {
@@ -220,6 +277,7 @@ export default function SocialPage() {
         if (sp.get('category')) setDraftCat(mapReceiptCategoryToSocial(sp.get('category')));
         if (sp.get('location')) setDraftLoc(sp.get('location'));
       }
+      if (sp.get('user')) setSelectedAuthor(sp.get('user'));
     } catch { }
   }, []);
 
@@ -228,6 +286,16 @@ export default function SocialPage() {
     try {
       localStorage.setItem(SOCIAL_POSTS_KEY, JSON.stringify(next));
     } catch { }
+  };
+
+  const handleSelectDraftPhotos = async (e) => {
+    const files = Array.from(e.target.files || []).filter((f) => f.type?.startsWith('image/'));
+    e.target.value = '';
+    if (files.length === 0) return;
+    const remaining = Math.max(0, 3 - draftPhotos.length);
+    const toProcess = files.slice(0, remaining);
+    const compressed = (await Promise.all(toProcess.map((f) => compressSocialPhoto(f)))).filter(Boolean);
+    setDraftPhotos((prev) => [...prev, ...compressed].slice(0, 3));
   };
 
   const handlePublishReview = (e) => {
@@ -242,15 +310,20 @@ export default function SocialPage() {
       .map((s) => (s.startsWith('#') ? s : `#${s}`))
       .slice(0, 4);
 
+    const fallbackSvg = createFoodPreviewSvg(meta.icon, draftPlace.trim().slice(0, 24), meta.bg1, meta.bg2);
+    const finalPhotos = draftPhotos.length > 0 ? draftPhotos.slice(0, 3) : [fallbackSvg];
+
     const newPost = {
       id: `user_post_${Date.now()}`,
+      username: currentUsername,
       resto: draftPlace.trim(),
       menu: draftMenu.trim() || meta.labelEn,
       cat: draftCat,
       price: priceNum,
       rating: Number(draftRating) || 5,
       location: draftLoc.trim() || locText.trim() || 'Indonesia',
-      photo: createFoodPreviewSvg(meta.icon, draftPlace.trim().slice(0, 24), meta.bg1, meta.bg2),
+      photo: finalPhotos[0],
+      photos: finalPhotos,
       note: draftNote.trim() || (lang === 'en' ? 'Shared from my receipt experience!' : 'Dibagikan dari pengalaman kunjungan saya!'),
       tags: parsedTags,
       isUserPost: true,
@@ -276,9 +349,11 @@ export default function SocialPage() {
     setDraftLoc('');
     setDraftNote('');
     setDraftTags('');
+    setDraftPhotos([]);
     setDraftRating(5);
     setShowComposer(false);
     setCat('all');
+    setSelectedAuthor('');
     setPostToast(lang === 'en' ? 'Your review is now live in Social Journal!' : 'Ulasan Anda berhasil dibagikan ke Social Journal!');
     setTimeout(() => setPostToast(''), 3000);
   };
@@ -288,52 +363,65 @@ export default function SocialPage() {
     fetch(`/api/social-journal?id=${encodeURIComponent(postId)}`, { method: 'DELETE' }).catch(() => { });
   };
 
+  const allowedAuthors = useMemo(() => {
+    const set = new Set([String(currentUsername || '').toLowerCase()]);
+    friendUsernames.forEach((f) => set.add(String(f).toLowerCase()));
+    return set;
+  }, [currentUsername, friendUsernames]);
+
+  const allCombinedPosts = useMemo(() => {
+    const combined = [];
+    const seenIds = new Set();
+
+    userPosts.forEach((p) => {
+      if (seenIds.has(p.id)) return;
+      const author = String(p.username || currentUsername).toLowerCase();
+      if (!allowedAuthors.has(author)) return;
+      seenIds.add(p.id);
+      combined.push({
+        ...p,
+        username: p.username || currentUsername,
+        distanceKm: null,
+        mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.resto} ${p.location || ''}`.trim())}`,
+      });
+    });
+
+    SAMPLE_COMMUNITY_POSTS.forEach((s) => {
+      if (seenIds.has(s.id)) return;
+      const author = String(s.username || '').toLowerCase();
+      if (!allowedAuthors.has(author)) return;
+      seenIds.add(s.id);
+      combined.push({
+        ...s,
+        mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.resto} ${s.location || ''}`.trim())}`,
+      });
+    });
+
+    return combined;
+  }, [userPosts, currentUsername, allowedAuthors]);
+
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     const locQ = locText.trim().toLowerCase();
     const list = [];
 
-    // 1. User's published Social Reviews
-    userPosts.forEach((p) => {
+    allCombinedPosts.forEach((p) => {
+      const matchAuthor = !selectedAuthor || (p.username || '').toLowerCase() === selectedAuthor.toLowerCase();
       const matchCat = cat === 'all' || p.cat === cat;
       const matchQ =
         !q ||
         (p.resto || '').toLowerCase().includes(q) ||
         (p.menu || '').toLowerCase().includes(q) ||
         (p.note || '').toLowerCase().includes(q) ||
+        (p.username || '').toLowerCase().includes(q) ||
         (p.tags || []).some((tg) => tg.toLowerCase().includes(q));
       const matchLoc = !locQ || coords || (p.location || '').toLowerCase().includes(locQ);
-      if (matchCat && matchQ && matchLoc) {
-        list.push({
-          ...p,
-          distanceKm: null,
-          source: lang === 'en' ? 'Your Review' : 'Ulasan Anda',
-          mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.resto} ${p.location || ''}`.trim())}`,
-        });
+      if (matchAuthor && matchCat && matchQ && matchLoc) {
+        list.push(p);
       }
     });
 
-    // 2. Community sample posts
-    SAMPLE_COMMUNITY_POSTS.forEach((s) => {
-      const matchCat = cat === 'all' || s.cat === cat;
-      const matchQ =
-        !q ||
-        s.menu.toLowerCase().includes(q) ||
-        s.resto.toLowerCase().includes(q) ||
-        s.note.toLowerCase().includes(q) ||
-        (s.tags || []).some((tg) => tg.toLowerCase().includes(q));
-      const matchLoc = !locQ || coords || (s.location || '').toLowerCase().includes(locQ);
-      if (matchCat && matchQ && matchLoc) {
-        list.push({
-          ...s,
-          source: s.location || (lang === 'en' ? 'Community' : 'Komunitas'),
-          mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.resto} ${s.location || locText}`.trim())}`,
-        });
-      }
-    });
-
-    // 3. Matching receipts from user's own history (if user searches)
-    if (q) {
+    if (q && !selectedAuthor) {
       transactions.forEach((tx) => {
         if (tx.status === 'outstanding') return;
         const matchedItem = (tx.items || []).find((it) => (it.name || '').toLowerCase().includes(q));
@@ -345,16 +433,18 @@ export default function SocialPage() {
         if (cat !== 'all' && mappedCat !== cat) return;
         list.push({
           id: `tx_${tx.id}`,
+          username: currentUsername,
           resto: tx.merchant,
           menu: matchedItem ? matchedItem.name : tx.merchant,
           cat: mappedCat,
           price: matchedItem ? Math.max(0, Number(matchedItem.price) || Number(tx.total) || 0) : Math.max(0, Number(tx.total) || 0),
           rating: 4.9,
           distanceKm: dist,
+          location: tx.location || 'Indonesia',
           photo: tx.thumb || createFoodPreviewSvg('🧾', tx.merchant, '#0f766e', '#115e59'),
           note: tx.notes || (lang === 'en' ? 'From your recorded receipt.' : 'Dari catatan struk kunjungan Anda.'),
-          source: lang === 'en' ? 'Your Receipt' : 'Struk Anda',
           tags: ['#catatstruk'],
+          createdAt: Number(tx.createdAt) || 0,
           mapsUrl: tx.location && tx.location.startsWith('http')
             ? tx.location
             : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${tx.merchant} ${locText}`.trim())}`,
@@ -370,7 +460,16 @@ export default function SocialPage() {
     });
 
     return list;
-  }, [transactions, userPosts, cat, query, locText, coords, sortBy, lang]);
+  }, [allCombinedPosts, transactions, cat, query, locText, coords, sortBy, selectedAuthor, currentUsername, lang]);
+
+  const uniqueAuthors = useMemo(() => {
+    const map = new Map();
+    allCombinedPosts.forEach((p) => {
+      const u = p.username || 'user';
+      map.set(u, (map.get(u) || 0) + 1);
+    });
+    return Array.from(map.entries()).map(([username, count]) => ({ username, count }));
+  }, [allCombinedPosts]);
 
   const handleUseGps = () => {
     if (!navigator.geolocation) return;
@@ -385,8 +484,8 @@ export default function SocialPage() {
   };
 
   const buildCaption = (items) => {
-    const lines = items.map((r, i) => `${i + 1}. ${r.resto} — ${r.menu} (${r.price > 0 ? formatRupiah(r.price) : 'Harga bervariasi'}, ⭐ ${r.rating.toFixed(1)})`);
-    return `${lang === 'en' ? 'Recommendations on CatatStruk' : 'Rekomendasi dari CatatStruk'}:\n${lines.join('\n')}\n\n#CatatStruk #SocialFeed`;
+    const lines = items.map((r, i) => `${i + 1}. ${r.resto} — ${r.menu} (${r.price > 0 ? formatRupiah(r.price) : 'Harga bervariasi'}, ⭐ ${Number(r.rating || 5).toFixed(1)})`);
+    return `${lang === 'en' ? 'Recommendations on CatatStruk' : 'Rekomendasi dari CatatStruk'}:\n${lines.join('\n')}\n\n#CatatStruk #SocialJournal`;
   };
 
   const handleCopy = async (text, id = 'all') => {
@@ -398,22 +497,20 @@ export default function SocialPage() {
   };
 
   const fullCaption = buildCaption(results.slice(0, 3));
-  const mapsSearchHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    coords ? `${query || 'cafe'} near ${coords.lat},${coords.lng}` : `${query || 'spot hits'} ${locText || 'near me'}`
-  )}`;
-
-  const categoryOptions = [
-    { value: 'all', label: lang === 'en' ? '🌐 All Categories' : '🌐 Semua Kategori' },
-    ...SOCIAL_CATEGORIES.map((c) => ({
-      value: c.value,
-      label: `${c.icon} ${lang === 'en' ? c.labelEn : c.labelId}`,
-    })),
-  ];
 
   const composerCategoryOptions = SOCIAL_CATEGORIES.map((c) => ({
     value: c.value,
     label: `${c.icon} ${lang === 'en' ? c.labelEn : c.labelId}`,
   }));
+
+  const ui = {
+    en: { postBtn: '+ Post Review', closeBtn: '✕ Close', allUsers: 'All Friends', searchPh: 'Search @friend, place, menu, tag...', locPh: '📍 Filter city / area...', allCat: 'All', newest: '🆕 Newest', showAll: 'Show All', postsCount: 'posts in Social Journal', privacyGuide: '🔒 Friends-Only Journal: You can only see posts from yourself and users in your Friend List. Tap any @username to see all their posts.' },
+    id: { postBtn: '+ Buat Post', closeBtn: '✕ Tutup', allUsers: 'Semua Teman', searchPh: 'Cari @teman, tempat, menu, tag...', locPh: '📍 Filter kota / area...', allCat: 'Semua', newest: '🆕 Terbaru', showAll: 'Lihat Semua', postsCount: 'postingan di Social Journal', privacyGuide: '🔒 Khusus Friend List: Anda hanya bisa melihat postingan milik Anda dan teman di Friend List. Klik @username untuk melihat semua postingannya.' },
+    ja: { postBtn: '+ 投稿する', closeBtn: '✕ 閉じる', allUsers: 'すべての友達', searchPh: '@友達、お店、メニュー、タグを検索...', locPh: '📍 都市・エリアで絞り込み...', allCat: 'すべて', newest: '🆕 新着順', showAll: 'すべて表示', postsCount: '件の投稿', privacyGuide: '🔒 フレンド限定ジャーナル：あなたとフレンドリスト内の友達の投稿のみ表示されます。@username をタップすると過去の投稿を一覧できます。' },
+    es: { postBtn: '+ Publicar', closeBtn: '✕ Cerrar', allUsers: 'Todos', searchPh: 'Buscar @amigo, lugar, menú, etiqueta...', locPh: '📍 Filtrar ciudad / zona...', allCat: 'Todos', newest: '🆕 Más recientes', showAll: 'Ver Todo', postsCount: 'publicaciones en Diario Social', privacyGuide: '🔒 Solo Lista de Amigos: Solo puedes ver publicaciones tuyas y de tus amigos agregados. Toca cualquier @usuario para ver todo su historial.' },
+    ko: { postBtn: '+ 리뷰 작성', closeBtn: '✕ 닫기', allUsers: '모든 친구', searchPh: '@친구, 장소, 메뉴, 태그 검색...', locPh: '📍 도시/지역 필터...', allCat: '전체', newest: '🆕 최신순', showAll: '전체 보기', postsCount: '개의 게시물', privacyGuide: '🔒 친구 전용 저널: 본인과 친구 목록에 있는 사용자의 게시물만 볼 수 있습니다. @username을 클릭해 전체 게시물을 확인하세요.' },
+    zh: { postBtn: '+ 发布动态', closeBtn: '✕ 关闭', allUsers: '全部好友', searchPh: '搜索 @好友、地点、菜单或标签...', locPh: '📍 筛选城市 / 区域...', allCat: '全部', newest: '🆕 最新发布', showAll: '查看全部', postsCount: '条社交日志', privacyGuide: '🔒 仅限好友可见：你只能查看自己和好友列表中的动态。点击任意 @用户名 即可查看 TA 的所有分享。' },
+  }[lang] || { postBtn: '+ Post Review', closeBtn: '✕ Close', allUsers: 'All Friends', searchPh: 'Search @friend, place, menu, tag...', locPh: '📍 Filter city / area...', allCat: 'All', newest: '🆕 Newest', showAll: 'Show All', postsCount: 'posts in Social Journal', privacyGuide: '🔒 Friends-Only Journal: You can only see posts from yourself and users in your Friend List.' };
 
   return (
     <div className="app-shell">
@@ -422,20 +519,22 @@ export default function SocialPage() {
       <div className="route-page-head">
         <div>
           <span className="auth-badge">{t.socialBadge}</span>
-          <h2>{lang === 'en' ? 'Community Reviews & Recommendations' : 'Ulasan & Rekomendasi Tempat'}</h2>
+          <h2>{t.socialHeading}</h2>
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="social-head-btns">
           <button
             type="button"
             className="btn btn-primary"
             onClick={() => setShowComposer((prev) => !prev)}
           >
-            {showComposer
-              ? (lang === 'en' ? '✕ Close Form' : '✕ Tutup Form')
-              : (lang === 'en' ? '+ Share Review' : '+ Bagikan Ulasan')}
+            {showComposer ? ui.closeBtn : ui.postBtn}
           </button>
           <Link href="/" className="btn btn-secondary">{t.backDashboard}</Link>
         </div>
+      </div>
+
+      <div className="card" style={{ padding: '10px 14px', fontSize: '0.8rem', color: 'var(--text-muted)', background: 'rgba(15, 118, 110, 0.05)', borderColor: 'rgba(15, 118, 110, 0.2)' }}>
+        {ui.privacyGuide}
       </div>
 
       {postToast && (
@@ -505,7 +604,7 @@ export default function SocialPage() {
             </div>
             <div className="field">
               <label>{lang === 'en' ? 'Rating' : 'Penilaian'}</label>
-              <div style={{ display: 'flex', gap: '6px', paddingTop: '4px' }}>
+              <div style={{ display: 'flex', gap: '6px', paddingTop: '4px', flexWrap: 'wrap' }}>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
@@ -537,62 +636,97 @@ export default function SocialPage() {
                 placeholder="#wfc #murah #recommended"
               />
             </div>
+            <div className="field full" style={{ gridColumn: '1 / -1' }}>
+              <label>{lang === 'en' ? `Photos (Max 3 • ${draftPhotos.length}/3)` : `Foto Tempat / Menu (Maks. 3 • ${draftPhotos.length}/3)`}</label>
+              <div className="ig-photo-upload-row">
+                {draftPhotos.map((src, idx) => (
+                  <div key={idx} className="ig-photo-thumb">
+                    <img src={src} alt={`Preview ${idx + 1}`} />
+                    <button
+                      type="button"
+                      className="ig-photo-remove"
+                      onClick={() => setDraftPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                      aria-label="Hapus foto"
+                    >
+                      &times;
+                    </button>
+                  </div>
+                ))}
+                {draftPhotos.length < 3 && (
+                  <label className="ig-photo-add-btn">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={handleSelectDraftPhotos}
+                    />
+                    <span>+ {lang === 'en' ? 'Add Photo' : 'Tambah Foto'}</span>
+                  </label>
+                )}
+              </div>
+            </div>
             <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setShowComposer(false)}>
                 {lang === 'en' ? 'Cancel' : 'Batal'}
               </button>
               <button type="submit" className="btn btn-primary">
-                🚀 {lang === 'en' ? 'Publish Review' : 'Terbitkan Ulasan'}
+                🚀 {lang === 'en' ? 'Publish' : 'Terbitkan'}
               </button>
             </div>
           </form>
         </section>
       )}
 
-      {/* Filter Bar Rapi dengan Label Jelas */}
-      <section className="card social-filter-card">
-        <div className="social-filter-row">
-          <div className="field">
-            <label>{lang === 'en' ? 'Category' : 'Kategori'}</label>
-            <CustomSelect
-              value={cat}
-              onChange={(val) => setCat(val)}
-              ariaLabel="Category"
-              options={categoryOptions}
-            />
-          </div>
-          <div className="field social-query-field">
-            <label>{lang === 'en' ? 'Search Place, Menu, or Review' : 'Cari Tempat, Menu, atau Ulasan'}</label>
+      {/* Instagram-style Stories/Authors History Bar */}
+      <section className="ig-stories-strip" aria-label="Postingan Berdasarkan User">
+        <button
+          type="button"
+          className={`ig-story-pill${selectedAuthor === '' ? ' active' : ''}`}
+          onClick={() => setSelectedAuthor('')}
+        >
+          <span className="ig-story-ring">🌐</span>
+          <span className="ig-story-name">{ui.allUsers}</span>
+        </button>
+        {uniqueAuthors.map((a) => (
+          <button
+            key={a.username}
+            type="button"
+            className={`ig-story-pill${selectedAuthor === a.username ? ' active' : ''}`}
+            onClick={() => setSelectedAuthor(selectedAuthor === a.username ? '' : a.username)}
+            title={`Lihat semua postingan @${a.username}`}
+          >
+            <span className="ig-story-ring">{a.username.slice(0, 1).toUpperCase()}</span>
+            <span className="ig-story-name">@{a.username}</span>
+            <small className="ig-story-count">{a.count}</small>
+          </button>
+        ))}
+      </section>
+
+      {/* Compact Instagram-Style Search & Filter Bar */}
+      <section className="card ig-filter-compact">
+        <div className="ig-search-line">
+          <div className="search-box" style={{ flex: 1, minWidth: 0 }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
             <input
-              type="text"
+              type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={lang === 'en' ? 'e.g. nasi goreng, watercolor, staycation...' : 'cth. nasi goreng, kopi, staycation...'}
+              placeholder={ui.searchPh}
             />
           </div>
-          <div className="field">
-            <label>{lang === 'en' ? 'Location / Area' : 'Filter Lokasi / Kota'}</label>
-            <div style={{ display: 'flex', gap: '6px' }}>
-              <input
-                type="text"
-                value={locText}
-                onChange={(e) => { setCoords(null); setLocText(e.target.value); }}
-                placeholder={lang === 'en' ? 'City or area...' : 'Kota / area...'}
-              />
-              <button type="button" className="btn btn-secondary" onClick={handleUseGps} title="GPS" style={{ whiteSpace: 'nowrap', padding: '0 10px' }}>
-                📍 GPS
-              </button>
-            </div>
-          </div>
-          <div className="field">
-            <label>{t.socialSortLbl}</label>
+          <div className="ig-sort-compact">
             <CustomSelect
+              compact
               value={sortBy}
               onChange={(val) => setSortBy(val)}
               ariaLabel={t.socialSortLbl}
               options={[
+                { value: 'newest', label: ui.newest },
                 { value: 'rating-desc', label: t.socialSortRating },
-                { value: 'newest', label: lang === 'en' ? '🆕 Newest' : '🆕 Terbaru' },
                 { value: 'price-asc', label: t.socialSortCheap },
                 { value: 'price-desc', label: t.socialSortExpensive },
               ]}
@@ -600,90 +734,155 @@ export default function SocialPage() {
           </div>
         </div>
 
-        <div className="social-toolbar-bottom">
-          <div className="social-popular-tags">
-            {SOCIAL_CATEGORIES.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                className={`merchant-chip${cat === c.value ? ' active' : ''}`}
-                onClick={() => setCat(cat === c.value ? 'all' : c.value)}
-              >
-                {c.icon} {lang === 'en' ? c.labelEn : c.labelId}
-              </button>
-            ))}
-          </div>
+        <div className="ig-loc-compact">
+          <input
+            type="text"
+            value={locText}
+            onChange={(e) => { setCoords(null); setLocText(e.target.value); }}
+            placeholder={ui.locPh}
+          />
+          <button type="button" className="btn btn-secondary" onClick={handleUseGps} style={{ whiteSpace: 'nowrap', padding: '0 10px', height: '38px' }}>
+            GPS
+          </button>
+          <a className="btn btn-primary" href={`https://wa.me/?text=${encodeURIComponent(fullCaption)}`} target="_blank" rel="noopener noreferrer" style={{ whiteSpace: 'nowrap', padding: '0 12px', height: '38px' }}>
+            WA
+          </a>
+        </div>
 
-          <div className="social-global-actions">
-            <button type="button" className="btn btn-secondary" onClick={() => handleCopy(fullCaption, 'all')}>
-              {copiedId === 'all' ? t.socialCopied : t.socialCopyAll}
+        {/* Horizontal Scrollable Category Pills */}
+        <div className="ig-cat-pills">
+          <button
+            type="button"
+            className={`merchant-chip${cat === 'all' ? ' active' : ''}`}
+            onClick={() => setCat('all')}
+          >
+            🌐 {ui.allCat}
+          </button>
+          {SOCIAL_CATEGORIES.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              className={`merchant-chip${cat === c.value ? ' active' : ''}`}
+              onClick={() => setCat(cat === c.value ? 'all' : c.value)}
+            >
+              {c.icon} {lang === 'en' ? c.labelEn : c.labelId}
             </button>
-            <a className="btn btn-secondary" href={mapsSearchHref} target="_blank" rel="noopener noreferrer">
-              {t.socialOpenMaps}
-            </a>
-            <a className="btn btn-primary" href={`https://wa.me/?text=${encodeURIComponent(fullCaption)}`} target="_blank" rel="noopener noreferrer">
-              {t.socialShareWa}
-            </a>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* Tumblr-Style Visual Feed Cards */}
-      <section className="tumblr-feed-grid" aria-label="Feed Ulasan Komunitas">
+      {/* Active Author Profile Banner */}
+      {selectedAuthor && (
+        <div className="card ig-author-banner">
+          <div className="ig-author-banner-left">
+            <span className="ig-avatar-lg">{selectedAuthor.slice(0, 1).toUpperCase()}</span>
+            <div>
+              <strong>@{selectedAuthor}</strong>
+              <small className="muted" style={{ display: 'block' }}>
+                {results.length} {ui.postsCount}
+              </small>
+            </div>
+          </div>
+          <button type="button" className="btn btn-secondary" onClick={() => setSelectedAuthor('')}>
+            ✕ {ui.showAll}
+          </button>
+        </div>
+      )}
+
+      {/* Instagram-Style Feed Cards */}
+      <section className="ig-feed-grid" aria-label="Feed Social Journal">
         {results.length === 0 ? (
           <div className="card" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '28px 16px' }}>
             <p className="muted" style={{ marginBottom: '10px' }}>
-              {lang === 'en' ? 'No reviews match your filter yet.' : 'Belum ada ulasan yang cocok dengan filter ini.'}
+              {lang === 'en' ? 'No posts match your filter yet.' : 'Belum ada postingan yang cocok dengan filter ini.'}
             </p>
             <button type="button" className="btn btn-primary" onClick={() => setShowComposer(true)}>
-              + {lang === 'en' ? 'Be the first to share a review' : 'Jadilah yang pertama membagikan ulasan'}
+              + {lang === 'en' ? 'Be the first to post' : 'Jadilah yang pertama posting'}
             </button>
           </div>
         ) : (
           results.map((r) => {
             const catMeta = getCatMeta(r.cat);
+            const authorName = r.username || 'user';
+            const postPhotos = Array.isArray(r.photos) && r.photos.length > 0 ? r.photos.slice(0, 3) : [r.photo];
+            const activeSlide = Math.min(postPhotos.length - 1, Math.max(0, slideById[r.id] || 0));
             return (
-              <article key={r.id} className="tumblr-post-card">
-                <div className="tumblr-photo-wrap">
-                  <img src={r.photo} alt={`${r.resto} - ${r.menu}`} className="tumblr-photo" loading="lazy" />
+              <article key={r.id} className="ig-post-card">
+                {/* Instagram Header: Avatar + @username + Location */}
+                <div className="ig-post-header">
+                  <button
+                    type="button"
+                    className="ig-author-btn"
+                    onClick={() => setSelectedAuthor(selectedAuthor === authorName ? '' : authorName)}
+                    title={lang === 'en' ? `View all posts by @${authorName}` : `Lihat semua postingan @${authorName}`}
+                  >
+                    <span className="ig-avatar-sm">{authorName.slice(0, 1).toUpperCase()}</span>
+                    <div className="ig-author-meta">
+                      <strong>@{authorName}</strong>
+                      <small>{r.location || 'Indonesia'}</small>
+                    </div>
+                  </button>
+                  <span className="ig-cat-badge">{catMeta.icon} {lang === 'en' ? catMeta.labelEn : catMeta.labelId}</span>
+                </div>
+
+                {/* Visual Media (Carousel if > 1 photo) */}
+                <div className="ig-media-wrap">
+                  <img src={postPhotos[activeSlide]} alt={`${r.resto} - ${r.menu}`} className="ig-media-img" loading="lazy" />
                   <span className="tumblr-rating-pill">⭐ {Number(r.rating || 5).toFixed(1)}</span>
                   {r.distanceKm !== null && r.distanceKm !== undefined && (
                     <span className="tumblr-dist-pill">📍 {r.distanceKm} km</span>
                   )}
+                  {postPhotos.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        className="ig-carousel-btn prev"
+                        onClick={() => setSlideById((prev) => ({ ...prev, [r.id]: (activeSlide - 1 + postPhotos.length) % postPhotos.length }))}
+                        aria-label="Previous photo"
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        className="ig-carousel-btn next"
+                        onClick={() => setSlideById((prev) => ({ ...prev, [r.id]: (activeSlide + 1) % postPhotos.length }))}
+                        aria-label="Next photo"
+                      >
+                        ›
+                      </button>
+                      <div className="ig-carousel-dots">
+                        {postPhotos.map((_, idx) => (
+                          <span key={idx} className={`ig-carousel-dot${idx === activeSlide ? ' active' : ''}`} />
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
 
-                <div className="tumblr-card-body">
-                  <div className="tumblr-tags-row">
-                    <span className="social-tag-pill">{catMeta.icon} {lang === 'en' ? catMeta.labelEn : catMeta.labelId}</span>
-                    {(r.tags || []).slice(0, 2).map((tg) => (
-                      <span key={tg} className="social-tag-pill">{tg}</span>
-                    ))}
-                    <span className="tumblr-source-label">{r.source}</span>
-                  </div>
-
-                  <h3 className="tumblr-resto-title">{r.resto}</h3>
-                  <p className="tumblr-menu-name">{r.menu}</p>
-                  <p className="tumblr-note">{r.note}</p>
-
-                  <div className="tumblr-price-row">
-                    <span className="tumblr-price">{r.price > 0 ? formatRupiah(r.price) : (lang === 'en' ? 'Price varies' : 'Lihat harga di lokasi')}</span>
-                  </div>
-
-                  <div className="tumblr-card-actions">
+                {/* Instagram Action Row */}
+                <div className="ig-action-bar">
+                  <div className="ig-action-left">
                     <button
                       type="button"
-                      className="btn btn-secondary"
+                      className="ig-icon-action"
                       onClick={() => handleCopy(buildCaption([r]), r.id)}
+                      title={t.socialCopyCard}
                     >
-                      {copiedId === r.id ? t.socialCopied : t.socialCopyCard}
+                      {copiedId === r.id ? '✓' : '📋'}
                     </button>
-                    <a href={r.mapsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-                      {t.socialViewLoc}
+                    <a
+                      href={r.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ig-icon-action"
+                      title={t.socialViewLoc}
+                    >
+                      🗺️
                     </a>
                     {r.isUserPost && (
                       <button
                         type="button"
-                        className="btn btn-danger-outline"
+                        className="ig-icon-action"
                         onClick={() => handleDeleteUserPost(r.id)}
                         title={lang === 'en' ? 'Delete' : 'Hapus'}
                       >
@@ -691,6 +890,38 @@ export default function SocialPage() {
                       </button>
                     )}
                   </div>
+                  <span className="ig-price-pill">
+                    {r.price > 0 ? formatRupiah(r.price) : (lang === 'en' ? 'Varies' : 'Bervariasi')}
+                  </span>
+                </div>
+
+                {/* Caption & Tags */}
+                <div className="ig-caption-body">
+                  <div className="ig-place-title">{r.resto} • <span>{r.menu}</span></div>
+                  <p className="ig-caption-text">
+                    <button
+                      type="button"
+                      className="ig-inline-user"
+                      onClick={() => setSelectedAuthor(authorName)}
+                    >
+                      @{authorName}
+                    </button>{' '}
+                    {r.note}
+                  </p>
+                  {(r.tags || []).length > 0 && (
+                    <div className="ig-tags-inline">
+                      {r.tags.slice(0, 3).map((tg) => (
+                        <button
+                          key={tg}
+                          type="button"
+                          className="ig-tag-link"
+                          onClick={() => setQuery(tg.replace(/^#/, ''))}
+                        >
+                          {tg}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </article>
             );

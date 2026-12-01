@@ -4,6 +4,7 @@ import {
   createGroup,
   deleteGroup,
   addFriendByEmail,
+  respondFriendRequest,
   removeFriend,
 } from '@/lib/server/friends-service';
 import { writeAuditLog } from '@/lib/server/audit-service';
@@ -33,6 +34,19 @@ export async function POST(request) {
       return NextResponse.json({ ok: true, groupName: res.groupName });
     }
 
+    if (body.action === 'accept_request' || body.action === 'reject_request') {
+      const res = await respondFriendRequest(
+        username,
+        body.requestId,
+        body.action === 'accept_request' ? 'accept' : 'reject'
+      );
+      if (!res.ok) {
+        return NextResponse.json({ ok: false, error: res.error }, { status: res.status || 400 });
+      }
+      await writeAuditLog({ actor: username, action: body.action.toUpperCase(), target: String(body.requestId || ''), status: 'success', request });
+      return NextResponse.json({ ok: true, ...res });
+    }
+
     const result = await addFriendByEmail(username, body.email, body.groupName);
     if (!result.ok) {
       return NextResponse.json(
@@ -40,8 +54,8 @@ export async function POST(request) {
         { status: result.status || 400 }
       );
     }
-    await writeAuditLog({ actor: username, action: 'FRIEND_ADD', target: `${result.friend?.username || body.email} (${result.friend?.groupName})`, status: 'success', request });
-    return NextResponse.json({ ok: true, friend: result.friend });
+    await writeAuditLog({ actor: username, action: 'FRIEND_REQUEST_SEND', target: `${result.request?.toUsername || body.email} (${result.request?.groupName || 'Umum'})`, status: 'success', request });
+    return NextResponse.json({ ok: true, pending: Boolean(result.pending), request: result.request, friend: result.friend });
   } catch (err) {
     console.error('[friends POST] Error:', err);
     return NextResponse.json({ ok: false, error: 'Gagal memproses permintaan grup.' }, { status: 500 });

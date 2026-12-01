@@ -9,9 +9,10 @@ export default function ReceiptHistoryCard() {
           <button type="button" id="btn-open-merchants" className="link-btn merchant-stats-btn" title="Statistik Kunjungan Merchant" data-i18n="btnMerchantStats">🏪 Merchant</button>
           <select id="category-filter" className="mini-select" aria-label="Filter Category">
             <option value="all" data-i18n="allCategories">Semua Kategori</option>
-            <option value="Daily Needs">Daily Needs</option>
-            <option value="Emergency">Emergency</option>
+            <option value="Food n Beverages">Food n Beverages</option>
             <option value="Self Reward">Self Reward</option>
+            <option value="Emergency">Emergency</option>
+            <option value="Utility">Utility</option>
           </select>
         </div>
       </div>
@@ -55,9 +56,10 @@ export default function ReceiptHistoryCard() {
         <p data-i18n="emptyMonth">Belum ada struk tercatat di periode ini.</p>
       </div>
 
+      <input type="file" id="input-camera" accept="image/*" capture="environment" className="visually-hidden" tabIndex={-1} aria-hidden="true" />
+      <input type="file" id="input-gallery" accept="image/*" multiple className="visually-hidden" tabIndex={-1} aria-hidden="true" />
+
       <div className="history-scan-wrap history-scan-centered" id="drop-zone">
-        <input type="file" id="input-camera" accept="image/*" capture="environment" className="hidden" />
-        <input type="file" id="input-gallery" accept="image/*" multiple className="hidden" />
 
         <div className="scan-hero">
           <div className="scan-illustration" aria-hidden="true">

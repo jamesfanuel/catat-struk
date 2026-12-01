@@ -59,21 +59,18 @@ export default function DashboardPage() {
       </div>
 
       <nav className="bottom-nav" aria-label="Menu Utama">
-        <button key="nav-sync" type="button" id="nav-sync" className="bottom-nav-btn hidden" aria-hidden="true">
+        <button
+          type="button"
+          className="bottom-nav-btn"
+          onClick={() => document.getElementById('btn-manual')?.click()}
+          title="Input Manual"
+          aria-label="Input Manual"
+        >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-            <path d="M3 3v5h5" />
-            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-            <path d="M16 16h5v5" />
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
           </svg>
-          <span>Sync</span>
-        </button>
-        <button key="nav-link-sheet" type="button" id="nav-link-sheet" className="bottom-nav-btn" title="Panduan Hubungkan Google Sheet" aria-label="Panduan Hubungkan Google Sheet">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-          </svg>
-          <span>Link Sheet</span>
+          <span data-i18n="btnManual">Manual</span>
         </button>
         <button type="button" id="nav-camera" className="bottom-nav-camera" title="Foto Struk" aria-label="Foto Struk">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -160,11 +157,23 @@ export default function DashboardPage() {
                 <div className="field">
                   <label htmlFor="form-category">Category <span className="req-star" aria-hidden="true">*</span></label>
                   <select id="form-category">
-                    <option value="Daily Needs">Daily Needs</option>
-                    <option value="Urgent">Urgent</option>
-                    <option value="Emergency">Emergency</option>
+                    <option value="Food n Beverages">Food n Beverages</option>
                     <option value="Self Reward">Self Reward</option>
+                    <option value="Emergency">Emergency</option>
+                    <option value="Utility">Utility (Custom)</option>
                   </select>
+                </div>
+
+                <div className="field hidden" id="form-utility-custom-wrap">
+                  <label htmlFor="form-utility-custom">Custom Utility Name (Private to You)</label>
+                  <input
+                    type="text"
+                    id="form-utility-custom"
+                    list="user-utility-datalist"
+                    placeholder="e.g. Electricity, Internet, Water, Parking..."
+                    autoComplete="off"
+                  />
+                  <datalist id="user-utility-datalist"></datalist>
                 </div>
 
                 <div className="field">
@@ -593,6 +602,14 @@ export default function DashboardPage() {
             <button type="button" className="icon-btn" data-close="modal-friends" aria-label="Close">&times;</button>
           </div>
           <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {/* Incoming Friend Requests */}
+            <div id="friend-requests-section" className="hidden" style={{ padding: '12px', borderRadius: '14px', background: 'rgba(15, 118, 110, 0.08)', border: '1px solid rgba(15, 118, 110, 0.25)' }}>
+              <strong style={{ display: 'block', fontSize: '0.84rem', color: 'var(--primary)', marginBottom: '8px' }}>
+                📩 Permintaan Pertemanan Masuk
+              </strong>
+              <ul id="friend-requests-list" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}></ul>
+            </div>
+
             {/* Step 1: Buat Grup */}
             <form id="create-group-form" className="field" noValidate>
               <label htmlFor="group-name-input">1. Buat Grup Baru <span className="req-star" aria-hidden="true">*</span></label>
@@ -824,6 +841,33 @@ export default function DashboardPage() {
 
             <div id="itinerary-timeline" className="itinerary-timeline"></div>
             <div id="itinerary-linked-txs" className="itinerary-linked-txs hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      {/* Temporary Multi-Scan Staging Modal (Max 5 Struk sebelum looping scan) */}
+      <div id="modal-temp-scan" className="modal modal-center hidden" role="dialog" aria-modal="true" aria-labelledby="temp-scan-title">
+        <div className="modal-backdrop" data-close="modal-temp-scan"></div>
+        <div className="modal-sheet modal-lg">
+          <div className="modal-header">
+            <div>
+              <span className="auth-badge">TEMPORARY QUEUE (MAX 5)</span>
+              <h3 id="temp-scan-title">Temporary Receipt Queue</h3>
+            </div>
+            <button type="button" className="icon-btn" data-close="modal-temp-scan" aria-label="Close">&times;</button>
+          </div>
+          <div className="modal-body">
+            <p className="muted" style={{ marginTop: 0 }}>
+              Preview, tambah, atau hapus foto struk temporary sebelum dipindai otomatis satu per satu.
+            </p>
+            <div id="temp-scan-grid" className="temp-scan-grid"></div>
+          </div>
+          <div className="modal-footer">
+            <button type="button" id="btn-temp-clear" className="btn btn-ghost">Clear</button>
+            <div className="footer-right">
+              <button type="button" id="btn-temp-add-more" className="btn btn-secondary">+ Add More</button>
+              <button type="button" id="btn-temp-start-scan" className="btn btn-primary">Start Scan</button>
+            </div>
           </div>
         </div>
       </div>

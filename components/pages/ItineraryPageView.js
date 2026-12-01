@@ -32,7 +32,7 @@ export default function ItineraryPage() {
   const [costText, setCostText] = useState('');
   const [payMode, setPayMode] = useState('personal'); // 'personal' | 'split'
   const [selectedDay, setSelectedDay] = useState('all');
-  const [lang, setLang] = useState('id');
+  const [lang, setLang] = useState('en');
 
   useEffect(() => {
     setLang(getSavedLang());

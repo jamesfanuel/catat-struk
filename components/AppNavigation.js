@@ -1,11 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { I18N, getSavedLang, setSavedLang, applyDomTranslations } from '@/lib/i18n';
 import LoadingOverlay from '@/components/LoadingOverlay';
 import PasswordInput from '@/components/PasswordInput';
+import CustomSelect from '@/components/CustomSelect';
+import OnboardingTour, { TOUR_STORAGE_KEY } from '@/components/OnboardingTour';
+
+const LANG_OPTIONS = [
+  { value: 'en', label: '🇬🇧 English (EN)', short: '🇬🇧 EN' },
+  { value: 'id', label: '🇮🇩 Indonesia (ID)', short: '🇮🇩 ID' },
+  { value: 'ja', label: '🇯🇵 日本語 (JP)', short: '🇯🇵 JP' },
+  { value: 'es', label: '🇪🇸 Español (ES)', short: '🇪🇸 ES' },
+  { value: 'ko', label: '🇰🇷 한국어 (KO)', short: '🇰🇷 KO' },
+  { value: 'zh', label: '🇨🇳 中文 (ZH)', short: '🇨🇳 ZH' },
+];
 
 const IDLE_LOCK_MS = 15 * 60 * 1000;
 const UNLOCKED_PATH_KEY = 'catatstruk_unlocked_path';
@@ -18,7 +29,10 @@ export default function AppNavigation({ showWhatsNew = true }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [userInfo, setUserInfo] = useState({ username: '', email: '', initial: 'U', avatar: '' });
   const [isDark, setIsDark] = useState(false);
-  const [lang, setLang] = useState('id');
+  const [lang, setLang] = useState('en');
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const langWrapRef = useRef(null);
+  const [tourOpen, setTourOpen] = useState(false);
   const [navLoading, setNavLoading] = useState(false);
   const [navFading, setNavFading] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -29,6 +43,27 @@ export default function AppNavigation({ showWhatsNew = true }) {
   const [unlockPassword, setUnlockPassword] = useState('');
   const [unlockError, setUnlockError] = useState('');
   const [unlockBusy, setUnlockBusy] = useState(false);
+  const [friendReqCount, setFriendReqCount] = useState(0);
+
+  useEffect(() => {
+    const onFreq = (e) => setFriendReqCount(Number(e.detail) || 0);
+    window.addEventListener('catatstruk-friend-requests', onFreq);
+    try {
+      const authRaw = localStorage.getItem('catatstruk_auth_v1');
+      const auth = authRaw ? JSON.parse(authRaw) : null;
+      if (auth?.token) {
+        fetch('/api/friends', { headers: { Authorization: `Bearer ${auth.token}` } })
+          .then((r) => r.json())
+          .then((d) => {
+            if (d?.ok && Array.isArray(d.incomingRequests)) {
+              setFriendReqCount(d.incomingRequests.length);
+            }
+          })
+          .catch(() => { });
+      }
+    } catch { }
+    return () => window.removeEventListener('catatstruk-friend-requests', onFreq);
+  }, []);
 
   useEffect(() => {
     try {
@@ -40,6 +75,10 @@ export default function AppNavigation({ showWhatsNew = true }) {
       const initialLang = getSavedLang();
       setLang(initialLang);
       applyDomTranslations(initialLang);
+
+      if (localStorage.getItem(TOUR_STORAGE_KEY) !== '1') {
+        setTourOpen(true);
+      }
 
       const authRaw = localStorage.getItem('catatstruk_auth_v1');
       const auth = authRaw ? JSON.parse(authRaw) : null;
@@ -88,7 +127,8 @@ export default function AppNavigation({ showWhatsNew = true }) {
           return;
         }
         const unlockedPath = sessionStorage.getItem(UNLOCKED_PATH_KEY);
-        if (unlockedPath !== pathname) {
+        // Unlock screen hanya wajib saat membuka Dashboard ('/') atau saat idle > 15 menit
+        if (pathname === '/' && unlockedPath !== '/') {
           setLockReason('route');
           setScreenLocked(true);
         } else {
@@ -200,10 +240,27 @@ export default function AppNavigation({ showWhatsNew = true }) {
     setIsDark(next === 'dark');
   };
 
-  const handleToggleLang = () => {
-    const next = lang === 'en' ? 'id' : 'en';
-    setLang(setSavedLang(next));
+  const handleSelectLang = (nextCode) => {
+    setLang(setSavedLang(nextCode));
+    setLangMenuOpen(false);
   };
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (langWrapRef.current && !langWrapRef.current.contains(e.target)) {
+        setLangMenuOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setLangMenuOpen(false);
+    };
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('click', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   const t = I18N[lang] || I18N.id;
 
@@ -254,10 +311,22 @@ export default function AppNavigation({ showWhatsNew = true }) {
 
   const handleLogout = () => {
     setProfileOpen(false);
+    setMenuOpen(false);
+    setScreenLocked(false);
+    setUnlockPassword('');
+    setUnlockError('');
+    setUserInfo({ username: '', email: '', initial: 'U', avatar: '' });
+    try {
+      localStorage.removeItem('catatstruk_auth_v1');
+      localStorage.removeItem('catatstruk_sheet_session_v1');
+      localStorage.removeItem(LAST_ACTIVITY_KEY);
+      sessionStorage.removeItem(UNLOCKED_PATH_KEY);
+      sessionStorage.removeItem('catatstruk_freq_toasted');
+    } catch { }
     if (pathname === '/') {
       window.dispatchEvent(new CustomEvent('catatstruk-logout'));
     } else {
-      router.push('/?open=logout');
+      window.location.href = '/';
     }
   };
 
@@ -295,41 +364,28 @@ export default function AppNavigation({ showWhatsNew = true }) {
         </div>
 
         <div className="topbar-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <button
-            type="button"
-            className="btn btn-primary topbar-desktop-action"
-            onClick={() => {
-              if (pathname === '/') {
-                document.getElementById('input-gallery')?.click();
-              } else {
-                router.push('/');
-              }
-            }}
-          >
-            {lang === 'en' ? '↑ Upload' : '↑ Unggah'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary topbar-desktop-action"
-            onClick={() => {
-              if (pathname === '/') {
-                document.getElementById('btn-manual')?.click();
-              } else {
-                router.push('/');
-              }
-            }}
-          >
-            {lang === 'en' ? '+ Manual' : '+ Manual'}
-          </button>
           {pathname === '/' && (
-            <button key="pill-sheet" type="button" className="icon-btn sheet-icon-btn nav-sync-hidden" id="pill-sheet" title="Google Sheet Status" aria-label="Google Sheet Status" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect width="18" height="18" x="3" y="3" rx="2" />
-                <path d="M3 9h18M9 21V9" />
-              </svg>
-              <span className="sheet-status-dot"></span>
-              <span id="pill-sheet-text" className="sr-only">Not Connected</span>
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-primary topbar-desktop-action"
+                onClick={() => {
+                  const inp = document.getElementById('input-gallery');
+                  if (inp) inp.click();
+                }}
+              >
+                {lang === 'ja' ? '↑ アップロード' : lang === 'ko' ? '↑ 업로드' : lang === 'zh' ? '↑ 上传' : lang === 'es' ? '↑ Subir' : lang === 'id' ? '↑ Unggah' : '↑ Upload'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary topbar-desktop-action"
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent('catatstruk-open-manual'));
+                }}
+              >
+                {lang === 'ja' ? '+ 手入力' : lang === 'ko' ? '+ 직접 입력' : lang === 'zh' ? '+ 手动' : lang === 'es' ? '+ Manual' : '+ Manual'}
+              </button>
+            </>
           )}
           {showWhatsNew && (
             <button
@@ -348,21 +404,43 @@ export default function AppNavigation({ showWhatsNew = true }) {
               <span id="whats-new-badge" className="whats-new-badge hidden" aria-hidden="true"></span>
             </button>
           )}
-          <button
-            key="btn-lang"
-            id="btn-lang"
-            type="button"
-            className="icon-btn lang-toggle-btn"
-            onClick={handleToggleLang}
-            title={lang === 'en' ? 'Active: English — Click to switch to Indonesia' : 'Aktif: Indonesia — Klik untuk ganti ke English'}
-            aria-label={lang === 'en' ? 'Current language: English. Switch to Indonesian' : 'Bahasa aktif: Indonesia. Ganti ke Inggris'}
-          >
-            <span className="lang-active-badge" title={lang === 'en' ? 'Active Mode: EN' : 'Mode Aktif: ID'}>
-              {lang === 'en' ? 'EN' : 'ID'}
-            </span>
-            <span className="lang-switch-arrow" aria-hidden="true">→</span>
-            <span className="lang-target-pill">{lang === 'en' ? '🇮🇩 ID' : '🇬🇧 EN'}</span>
-          </button>
+          <div ref={langWrapRef} className={`lang-dropdown-wrap${langMenuOpen ? ' open' : ''}`}>
+            <button
+              key="btn-lang"
+              id="btn-lang"
+              type="button"
+              className="icon-btn lang-toggle-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLangMenuOpen((prev) => !prev);
+              }}
+              aria-haspopup="listbox"
+              aria-expanded={langMenuOpen}
+              aria-label="Select Language"
+            >
+              <span>{(LANG_OPTIONS.find((o) => o.value === lang) || LANG_OPTIONS[0]).short}</span>
+              <svg className="custom-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <div className="custom-select-menu lang-dropdown-menu" role="listbox" aria-hidden={!langMenuOpen}>
+              {LANG_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={lang === opt.value}
+                  className={`custom-select-option${lang === opt.value ? ' selected' : ''}`}
+                  onClick={() => handleSelectLang(opt.value)}
+                >
+                  <span className="custom-option-text">
+                    <strong>{opt.label}</strong>
+                  </span>
+                  <span className="custom-option-check" aria-hidden="true">✓</span>
+                </button>
+              ))}
+            </div>
+          </div>
           <button
             key="btn-theme"
             id="btn-theme"
@@ -397,6 +475,9 @@ export default function AppNavigation({ showWhatsNew = true }) {
               <img src={userInfo.avatar} alt={userInfo.username} className="profile-trigger-img" />
             ) : (
               <span className="profile-trigger-initial">{userInfo.initial}</span>
+            )}
+            {friendReqCount > 0 && (
+              <span className="badge" style={{ top: '-2px', right: '-2px' }}>{friendReqCount}</span>
             )}
           </button>
         </div>
@@ -445,7 +526,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
 
           <button
             type="button"
-            className="sidebar-nav-item"
+            className="sidebar-nav-item sidebar-mobile-only"
             onClick={() => {
               setMenuOpen(false);
               if (pathname === '/') document.getElementById('input-gallery')?.click();
@@ -454,14 +535,30 @@ export default function AppNavigation({ showWhatsNew = true }) {
           >
             <span className="sidebar-nav-icon">📸</span>
             <div>
-              <strong>{lang === 'en' ? 'Upload / Scan Receipt' : 'Unggah / Foto Struk'}</strong>
-              <small>{lang === 'en' ? 'Scan up to 5 receipts with AI' : 'Scan hingga 5 struk otomatis'}</small>
+              <strong>
+                {lang === 'ja'
+                  ? 'レシート撮影 / アップロード'
+                  : lang === 'es'
+                    ? 'Subir / Escanear Recibo'
+                    : lang === 'id'
+                      ? 'Unggah / Foto Struk'
+                      : 'Upload / Scan Receipt'}
+              </strong>
+              <small>
+                {lang === 'ja'
+                  ? '最大5枚までAI自動解析'
+                  : lang === 'es'
+                    ? 'Escanea hasta 5 recibos con IA'
+                    : lang === 'id'
+                      ? 'Scan hingga 5 struk otomatis'
+                      : 'Scan up to 5 receipts with AI'}
+              </small>
             </div>
           </button>
 
           <button
             type="button"
-            className="sidebar-nav-item"
+            className="sidebar-nav-item sidebar-mobile-only"
             onClick={() => {
               setMenuOpen(false);
               if (pathname === '/') document.getElementById('btn-manual')?.click();
@@ -470,16 +567,55 @@ export default function AppNavigation({ showWhatsNew = true }) {
           >
             <span className="sidebar-nav-icon">✍️</span>
             <div>
-              <strong>{lang === 'en' ? 'Manual Entry' : 'Input Manual'}</strong>
-              <small>{lang === 'en' ? 'Record a receipt manually' : 'Catat struk secara manual'}</small>
+              <strong>
+                {lang === 'ja'
+                  ? '手入力'
+                  : lang === 'es'
+                    ? 'Ingreso Manual'
+                    : lang === 'id'
+                      ? 'Input Manual'
+                      : 'Manual Entry'}
+              </strong>
+              <small>
+                {lang === 'ja'
+                  ? 'レシートを手動で記録'
+                  : lang === 'es'
+                    ? 'Registra un recibo manualmente'
+                    : lang === 'id'
+                      ? 'Catat struk secara manual'
+                      : 'Record a receipt manually'}
+              </small>
             </div>
           </button>
 
-          <button type="button" className="sidebar-nav-item" onClick={handleOpenSheetGuide}>
-            <span className="sidebar-nav-icon">🔗</span>
+          <button
+            type="button"
+            className="sidebar-nav-item"
+            onClick={() => {
+              setMenuOpen(false);
+              setTourOpen(true);
+            }}
+          >
+            <span className="sidebar-nav-icon">🎯</span>
             <div>
-              <strong>{t.navSheet}</strong>
-              <small>{t.navSheetSub}</small>
+              <strong>
+                {lang === 'ja'
+                  ? 'アプリガイド'
+                  : lang === 'es'
+                    ? 'Guía de la App'
+                    : lang === 'id'
+                      ? 'Panduan Aplikasi'
+                      : 'App Tour Guide'}
+              </strong>
+              <small>
+                {lang === 'ja'
+                  ? '主な機能をもう一度見る'
+                  : lang === 'es'
+                    ? 'Ver resumen de funciones'
+                    : lang === 'id'
+                      ? 'Lihat ringkasan fitur aplikasi'
+                      : 'Replay quick feature walkthrough'}
+              </small>
             </div>
           </button>
         </nav>
@@ -506,10 +642,11 @@ export default function AppNavigation({ showWhatsNew = true }) {
         <nav className="sidebar-nav">
           <button type="button" className="sidebar-nav-item" onClick={handleOpenFriends}>
             <span className="sidebar-nav-icon">👥</span>
-            <div>
+            <div style={{ flex: 1 }}>
               <strong>{t.navGroups}</strong>
               <small>{t.navGroupsSub}</small>
             </div>
+            {friendReqCount > 0 && <span className="tab-badge">{friendReqCount}</span>}
           </button>
 
           <button type="button" className="sidebar-nav-item" onClick={handleOpenSettings}>
@@ -520,29 +657,37 @@ export default function AppNavigation({ showWhatsNew = true }) {
             </div>
           </button>
 
-          <div className="sidebar-divider" />
+          <div className="sidebar-divider sidebar-mobile-only" />
 
-          <button type="button" className="sidebar-nav-item" onClick={handleToggleLang}>
-            <span className="sidebar-nav-icon">{lang === 'en' ? '🇮🇩' : '🇬🇧'}</span>
-            <div>
-              <strong>{lang === 'en' ? 'Language: English (EN)' : 'Bahasa: Indonesia (ID)'}</strong>
-              <small>{lang === 'en' ? 'Tap to switch to Bahasa Indonesia' : 'Ketuk untuk ganti ke English'}</small>
-            </div>
-          </button>
+          <div className="sidebar-lang-box sidebar-mobile-only">
+            <label className="sidebar-lang-label">
+              🌐 {lang === 'ja' ? '言語' : lang === 'es' ? 'Idioma' : lang === 'id' ? 'Bahasa' : 'Language'}
+            </label>
+            <CustomSelect
+              value={lang}
+              onChange={(val) => handleSelectLang(val)}
+              ariaLabel="Select Language"
+              options={LANG_OPTIONS}
+            />
+          </div>
 
-          <button type="button" className="sidebar-nav-item" onClick={handleToggleTheme}>
+          <button type="button" className="sidebar-nav-item sidebar-mobile-only" onClick={handleToggleTheme}>
             <span className="sidebar-nav-icon">{isDark ? '☀️' : '🌙'}</span>
             <div>
-              <strong>{isDark ? (lang === 'en' ? 'Light Mode' : 'Mode Terang') : (lang === 'en' ? 'Dark Mode' : 'Mode Gelap')}</strong>
-              <small>{lang === 'en' ? 'Switch appearance theme' : 'Ganti tema tampilan'}</small>
-            </div>
-          </button>
-
-          <button type="button" className="sidebar-nav-item" onClick={handleOpenSheetGuide}>
-            <span className="sidebar-nav-icon">📊</span>
-            <div>
-              <strong>{t.navSheet}</strong>
-              <small>{t.navSheetSub}</small>
+              <strong>
+                {isDark
+                  ? (lang === 'ja' ? 'ライトモード' : lang === 'es' ? 'Modo Claro' : lang === 'id' ? 'Mode Terang' : 'Light Mode')
+                  : (lang === 'ja' ? 'ダークモード' : lang === 'es' ? 'Modo Oscuro' : lang === 'id' ? 'Mode Gelap' : 'Dark Mode')}
+              </strong>
+              <small>
+                {lang === 'ja'
+                  ? '表示テーマを切り替え'
+                  : lang === 'es'
+                    ? 'Cambiar tema visual'
+                    : lang === 'id'
+                      ? 'Ganti tema tampilan'
+                      : 'Switch appearance theme'}
+              </small>
             </div>
           </button>
 
@@ -571,7 +716,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
               &times;
             </button>
             <div className="whats-new-wa-body">
-            <div className="whats-new-wa-hero">
+              <div className="whats-new-wa-hero">
                 <div className="whats-new-wa-logo" aria-hidden="true">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
@@ -586,10 +731,14 @@ export default function AppNavigation({ showWhatsNew = true }) {
                     <button
                       type="button"
                       className="notif-lang-pill"
-                      onClick={handleToggleLang}
-                      title={lang === 'en' ? 'Switch to ID' : 'Ganti ke EN'}
+                      onClick={() => {
+                        const order = ['en', 'id', 'ja', 'es'];
+                        const next = order[(order.indexOf(lang) + 1) % order.length];
+                        handleSelectLang(next);
+                      }}
+                      title="Switch Language"
                     >
-                      {lang === 'en' ? 'EN → 🇮🇩 ID' : 'ID → 🇬🇧 EN'}
+                      {lang === 'en' ? 'EN → 🇮🇩 ID' : lang === 'id' ? 'ID → 🇯🇵 JP' : lang === 'ja' ? 'JP → 🇪🇸 ES' : 'ES → 🇬🇧 EN'}
                     </button>
                   </div>
                   <p className="whats-new-cs-sub">
@@ -603,7 +752,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
               <div className="whats-new-wa-list">
                 <div className="whats-new-wa-row">
                   <span className="whats-new-wa-icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
                   </span>
                   <div>
                     <strong className="whats-new-cs-item-title">{lang === 'en' ? 'Batch Receipt Scanner' : 'Scan Banyak Struk Sekaligus'}</strong>
@@ -616,7 +765,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
                 </div>
                 <div className="whats-new-wa-row">
                   <span className="whats-new-wa-icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
                   </span>
                   <div>
                     <strong className="whats-new-cs-item-title">{lang === 'en' ? 'Smart Split & Reimburse' : 'Patungan & Klaim Kantor'}</strong>
@@ -629,7 +778,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
                 </div>
                 <div className="whats-new-wa-row">
                   <span className="whats-new-wa-icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
                   </span>
                   <div>
                     <strong className="whats-new-cs-item-title">{lang === 'en' ? 'Trip & Budget Sync' : 'Anggaran & Jadwal Perjalanan'}</strong>
@@ -642,7 +791,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
                 </div>
                 <div className="whats-new-wa-row">
                   <span className="whats-new-wa-icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
                   </span>
                   <div>
                     <strong className="whats-new-cs-item-title">Social Journal</strong>
@@ -724,6 +873,12 @@ export default function AppNavigation({ showWhatsNew = true }) {
           </div>
         </div>
       )}
+
+      <OnboardingTour
+        open={tourOpen && !screenLocked}
+        lang={lang}
+        onClose={() => setTourOpen(false)}
+      />
 
       <LoadingOverlay
         visible={navLoading}

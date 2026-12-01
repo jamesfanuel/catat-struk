@@ -53,3 +53,26 @@ Pembaruan produktivitas untuk kebutuhan tim, perjalanan dinas, dan pengelolaan k
 - **Dashboard Desktop, Multi-Bahasa (`ID` ↔ `EN`) & Zero-Trust Security**:
   - Hamburger Sidebar/Drawer dengan route terdedikasi (`/`, `/itinerary`, `/social`) beserta animasi transisi halaman, tombol toggle Bahasa Indonesia / Inggris di kanan atas, serta 3 kategori fokus (`Daily Needs`, `Emergency`, `Self Reward`).
   - Middleware modular di `middleware/` dengan Rate Limiting, Progressive Throttling, Zero-Trust HMAC verification, Anti-CSRF, dan Security Headers.
+
+---
+
+## v1.3 — Social Journal Instagram-Style, 4 Bahasa & Keamanan Lanjutan
+
+Pembaruan besar untuk pengalaman mobile, kolaborasi sosial, akurasi scan struk, dan keamanan akun:
+
+- **Social Journal (Instagram-Style Feed & Riwayat Penulis)**:
+  - Tampilan kartu bergaya Instagram yang ringkas di mobile dan rapi di web, lengkap dengan kategori **Food & Beverage**, **Hobby & Creative**, **Travel & Staycation**, **Hidden Gems**, **Wellness**, serta **Thrift & Shop**.
+  - Riwayat penulis (`@username` stories bar & header post) — klik user mana saja untuk melihat seluruh postingan yang pernah dibuat user tersebut.
+  - Opsi langsung **Bagikan ke Social Journal** setelah mencatat/scan struk untuk menulis ulasan tempat terkait.
+- **4 Bahasa (`EN`, `ID`, `JP`, `ES`) & Dropdown Bahasa**:
+  - Default bahasa Inggris (`EN`) dengan dropdown pemilih bahasa langsung (Inggris, Indonesia, Jepang, Spanyol) beserta notifikasi toast dan modal pembaruan multi-bahasa.
+- **Onboarding Tour Guide Pertama Kali**:
+  - Panduan interaktif saat aplikasi pertama kali dibuka yang menjelaskan asal-usul **CatatStruk** dari Indonesia, arti mencatat & memecah struk (*split bill*), serta pencatatan piutang reimbursement kantor.
+- **Kategori Baru & "Utility" Custom Per User**:
+  - Kategori baru **Food n Beverages**, **Self Reward**, **Emergency**, dan **Utility** (*free text* pribadi per user yang tidak terlihat oleh user lain).
+- **Perbaikan Akurasi Scan Qty & UX Dashboard**:
+  - Rekonsiliasi otomatis harga baris (`qty × harga satuan`) saat scan struk agar total selalu sesuai dengan nominal struk.
+  - Sticky header di Dashboard web (dengan tombol cepat **Upload** & **Manual** khusus di Dashboard), bottom navigation bar yang nyaman di mobile, filter **Top Merchants** (*Total Expenses* vs *Total Visits*), tab **Day 1 / Day 2** dengan subtotal harian di Itinerary, pagination tetap di bawah, serta tanda **Reimburse / Outstanding** sekali klik tanpa modal.
+- **Keamanan Password & Kunci Halaman**:
+  - Tombol **Seen / Unseen** (ikon mata) di semua input password & API key.
+  - Kunci keamanan otomatis saat membuka Dashboard atau ketika browser idle lebih dari **15 menit**.

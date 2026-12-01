@@ -99,9 +99,36 @@ body {
   color: #5eead4;
 }
 
-body.scroll-locked {
-  overflow: hidden;
-  overscroll-behavior: none;
+html.scroll-locked,
+body.scroll-locked,
+html:has(.modal:not(.hidden)),
+html:has(.overlay:not(.hidden)),
+html:has(.tour-overlay),
+html:has(.screen-lock-overlay),
+html:has(.app-sidebar.open),
+body:has(.modal:not(.hidden)),
+body:has(.overlay:not(.hidden)),
+body:has(.tour-overlay),
+body:has(.screen-lock-overlay),
+body:has(.app-sidebar.open) {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+.modal-backdrop,
+.tour-overlay,
+.screen-lock-overlay,
+.overlay {
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+}
+
+.modal-sheet,
+.modal-body,
+.tour-card,
+.screen-lock-card {
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 .summary-amount,
@@ -130,7 +157,7 @@ body.scroll-locked {
   }
 
   .app-shell {
-    padding-bottom: 24px !important;
+    padding-bottom: 104px !important;
   }
 
   .topbar {
@@ -139,8 +166,7 @@ body.scroll-locked {
 
   .topbar-desktop-action,
   .topbar #btn-lang,
-  .topbar #btn-theme,
-  .bottom-nav {
+  .topbar #btn-theme {
     display: none !important;
   }
 
@@ -4719,16 +4745,24 @@ body.scroll-locked {
 
   .app-shell {
     width: 100%;
-    max-width: min(1340px, 96vw);
-    padding: 20px 24px 36px;
-    gap: 18px;
+    max-width: min(1360px, 95vw);
+    padding: 24px 32px 48px;
+    gap: 24px;
   }
 
   .main-content {
     display: grid;
-    grid-template-columns: minmax(380px, 0.9fr) minmax(0, 1.35fr);
-    gap: 18px;
+    grid-template-columns: minmax(390px, 0.9fr) minmax(0, 1.35fr);
+    gap: 24px;
     align-items: stretch;
+  }
+
+  .card {
+    padding: 22px 24px;
+  }
+
+  .card-header {
+    margin-bottom: 14px;
   }
 
   .dashboard-left {
@@ -4787,7 +4821,8 @@ body.scroll-locked {
     flex-direction: column;
   }
 
-  .bottom-nav {
+  .bottom-nav,
+  .sidebar-mobile-only {
     display: none !important;
   }
 }
@@ -4983,21 +5018,67 @@ body.scroll-locked {
   top: 0;
   left: 0;
   bottom: 0;
-  width: min(300px, 84vw);
-  z-index: 100;
+  width: min(310px, 86vw);
+  z-index: 105;
   background: var(--surface);
   border-right: 1px solid var(--border);
   box-shadow: 16px 0 40px rgba(0, 0, 0, 0.16);
   display: flex;
   flex-direction: column;
   padding: 18px 14px;
-  gap: 16px;
+  gap: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   transform: translateX(-104%);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .app-sidebar.open {
   transform: translateX(0);
+}
+
+.app-sidebar .sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.lang-dropdown-wrap {
+  position: relative;
+}
+
+.lang-dropdown-menu {
+  left: auto;
+  right: 0;
+  min-width: 185px;
+}
+
+.lang-dropdown-wrap.open .custom-select-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.lang-dropdown-wrap.open .custom-select-chevron {
+  transform: rotate(180deg);
+  color: var(--primary);
+}
+
+.sidebar-lang-box {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-lang-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
 .sidebar-header {
@@ -6128,7 +6209,7 @@ input[type="date"]:focus {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  margin-bottom: 10px;
+  margin: 6px 0 14px;
 }
 
 /* ============================================================
@@ -6223,4 +6304,699 @@ input[type="date"]:focus {
   font-size: 0.84rem;
   color: var(--text-muted);
   line-height: 1.45;
+}
+
+/* ============================================================
+   FIRST-TIME ONBOARDING TOUR GUIDE
+   ============================================================ */
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.54);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fadeUp 0.2s ease;
+}
+
+.tour-card {
+  width: 100%;
+  max-width: 440px;
+  height: 396px;
+  max-height: 86dvh;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 22px 24px 22px;
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.28);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.tour-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.tour-skip-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tour-skip-btn:hover {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.tour-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 6px 4px;
+}
+
+.tour-icon-badge {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: rgba(15, 118, 110, 0.12);
+  border: 1px solid rgba(15, 118, 110, 0.24);
+  font-size: 1.8rem;
+  display: grid;
+  place-items: center;
+}
+
+.tour-title {
+  margin: 4px 0 0;
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.tour-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.tour-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.tour-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--border);
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.tour-dot.active {
+  width: 22px;
+  background: var(--primary);
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tour-actions .btn {
+  flex: 1;
+}
+
+/* ============================================================
+   INSTAGRAM-STYLE SOCIAL JOURNAL (MOBILE COMPACT & WEB)
+   ============================================================ */
+.social-head-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ig-stories-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ig-stories-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.ig-story-pill {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.ig-story-ring {
+  width: 50px;
+  height: 50px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+  background: var(--surface);
+  border: 2.5px solid var(--border);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.ig-story-pill.active .ig-story-ring,
+.ig-story-pill:hover .ig-story-ring {
+  border-color: var(--primary);
+  background: rgba(15, 118, 110, 0.1);
+  color: var(--primary);
+  transform: scale(1.06);
+}
+
+.ig-story-name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  max-width: 74px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ig-story-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.ig-filter-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.ig-search-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ig-sort-compact {
+  width: 155px;
+  flex-shrink: 0;
+}
+
+.ig-loc-compact {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ig-loc-compact input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.ig-cat-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.ig-cat-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.ig-cat-pills .merchant-chip {
+  flex-shrink: 0;
+}
+
+.ig-author-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-color: var(--primary);
+  background: rgba(15, 118, 110, 0.06);
+}
+
+.ig-author-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ig-avatar-lg {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--primary), #059669);
+  color: #ffffff;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ig-feed-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 720px) {
+  .ig-feed-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1060px) {
+  .ig-feed-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ig-post-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  min-width: 0;
+}
+
+.ig-post-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.ig-author-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  color: var(--text);
+}
+
+.ig-avatar-sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--primary), #059669);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ig-author-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ig-author-meta strong {
+  font-size: 0.82rem;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ig-author-meta small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ig-cat-badge {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.ig-media-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+
+.ig-media-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ig-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 4px;
+}
+
+.ig-action-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ig-icon-action {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.ig-price-pill {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--primary);
+  background: rgba(15, 118, 110, 0.1);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.ig-caption-body {
+  padding: 4px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ig-place-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.ig-place-title span {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.ig-caption-text {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--text);
+}
+
+.ig-inline-user {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.ig-tags-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.ig-tag-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .card,
+  .summary-card,
+  .chart-card,
+  .transactions-card,
+  .dash-itin-item,
+  .dash-merchant-row,
+  .tx-item,
+  .modal-sheet {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .card-header,
+  .dash-itin-head,
+  .summary-top {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  #dashboard-top-merchants .card-header {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  #dashboard-top-merchants .merchant-group-tabs,
+  .dash-merchant-toolbar {
+    justify-content: center !important;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .merchant-group-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    letter-spacing: 0.01em;
+  }
+
+  .card-header h3 {
+    letter-spacing: 0.01em;
+    word-spacing: 3px;
+  }
+
+  .ig-search-line {
+    flex-wrap: wrap;
+  }
+
+  .ig-sort-compact {
+    width: 100%;
+  }
+
+  .view-tabs {
+    overflow-x: auto;
+  }
+}
+
+/* ============================================================
+   SOCIAL JOURNAL MULTI-PHOTO CAROUSEL & TEMP RECEIPT STAGING
+   ============================================================ */
+.ig-photo-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ig-photo-thumb,
+.ig-photo-add-btn {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.ig-photo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ig-photo-remove,
+.temp-scan-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  font-size: 0.9rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ig-photo-add-btn {
+  border-style: dashed;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--primary);
+  padding: 6px;
+  cursor: pointer;
+}
+
+.ig-carousel-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.56);
+  color: #ffffff;
+  font-size: 1.2rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ig-carousel-btn.prev {
+  left: 8px;
+}
+
+.ig-carousel-btn.next {
+  right: 8px;
+}
+
+.ig-carousel-dots {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.42);
+}
+
+.ig-carousel-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.ig-carousel-dot.active {
+  background: #ffffff;
+  width: 14px;
+}
+
+.temp-scan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+}
+
+.temp-scan-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+}
+
+.temp-scan-card img {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  display: block;
+}
+
+.temp-scan-card small {
+  padding: 6px 8px;
+  font-size: 0.72rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

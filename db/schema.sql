@@ -160,6 +160,17 @@ GRANT USAGE, SELECT ON SEQUENCE public.version_history_id_seq TO service_role;
 INSERT INTO version_history (version, title, items)
 VALUES
   (
+    'v1.3',
+    'Social Journal Instagram-Style, 4 Bahasa & Keamanan Lanjutan',
+    '[
+      {"title": "Social Journal Instagram-Style & Riwayat Penulis", "details": ["Tampilan feed mirip Instagram dengan riwayat postingan per @username, 6 kategori unik, serta redirect langsung dari form struk."]},
+      {"title": "4 Bahasa (EN, ID, JP, ES) & Tour Guide", "details": ["Dropdown pemilih bahasa di header & mobile sidebar, plus panduan pertama kali yang menjelaskan arti CatatStruk dari Indonesia."]},
+      {"title": "Kategori Utility Pribadi & Akurasi Scan Qty", "details": ["Kategori Food n Beverages, Self Reward, Emergency, dan Utility free-text khusus per user, serta kalkulasi otomatis qty x harga satuan saat scan."]},
+      {"title": "Keamanan Password Seen/Unseen & Auto-Lock 15 Menit", "details": ["Tombol lihat/sembunyikan di semua input password/API key serta kunci keamanan Dashboard dan idle > 15 menit."]},
+      {"title": "Sticky Header Dashboard & Temporary Multi-Scan", "details": ["Tombol Upload & Manual khusus di sticky header Dashboard web, serta antrean temporary maks. 5 struk sebelum loop scan otomatis."]}
+    ]'::jsonb
+  ),
+  (
     'v1.1',
     'Multi-Scan, Groups, Itinerary Split Bill & Social Food Journal',
     '[
@@ -225,6 +236,23 @@ CREATE INDEX IF NOT EXISTS idx_social_journal_username ON social_journal(usernam
 CREATE INDEX IF NOT EXISTS idx_social_journal_category ON social_journal(category);
 GRANT ALL ON TABLE public.social_journal TO service_role;
 GRANT USAGE, SELECT ON SEQUENCE public.social_journal_id_seq TO service_role;
+
+-- Tabel Permintaan Pertemanan (Friend Requests dengan Accept / Reject)
+CREATE TABLE IF NOT EXISTS friend_requests (
+  id BIGSERIAL PRIMARY KEY,
+  request_id TEXT NOT NULL UNIQUE,
+  from_username TEXT NOT NULL,
+  from_email TEXT DEFAULT '',
+  to_username TEXT NOT NULL,
+  to_email TEXT DEFAULT '',
+  group_name TEXT DEFAULT 'Umum',
+  status TEXT DEFAULT 'pending',
+  created_at TEXT DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS idx_friend_requests_to ON friend_requests(to_username, status);
+GRANT ALL ON TABLE public.friend_requests TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.friend_requests_id_seq TO service_role;
 
 -- Contoh data awal untuk pengujian (di-comment; aktifkan jika butuh user demo):
 -- INSERT INTO users (username, email, password, is_premium_until, sheet_url)
