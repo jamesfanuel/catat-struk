@@ -160,7 +160,7 @@ GRANT USAGE, SELECT ON SEQUENCE public.version_history_id_seq TO service_role;
 INSERT INTO version_history (version, title, items)
 VALUES
   (
-    'v1.3',
+    'v1.2',
     'Social Journal Instagram-Style, 4 Bahasa & Keamanan Lanjutan',
     '[
       {"title": "Social Journal Instagram-Style & Riwayat Penulis", "details": ["Tampilan feed mirip Instagram dengan riwayat postingan per @username, 6 kategori unik, serta redirect langsung dari form struk."]},

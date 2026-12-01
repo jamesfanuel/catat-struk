@@ -56,7 +56,7 @@ Pembaruan produktivitas untuk kebutuhan tim, perjalanan dinas, dan pengelolaan k
 
 ---
 
-## v1.3 — Social Journal Instagram-Style, 4 Bahasa & Keamanan Lanjutan
+## v1.2 — Social Journal Instagram-Style, 4 Bahasa & Keamanan Lanjutan
 
 Pembaruan besar untuk pengalaman mobile, kolaborasi sosial, akurasi scan struk, dan keamanan akun:
 

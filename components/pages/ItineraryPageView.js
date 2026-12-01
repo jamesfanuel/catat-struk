@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import AppNavigation from '@/components/AppNavigation';
 import CustomSelect from '@/components/CustomSelect';
+import LoadingOverlay from '@/components/LoadingOverlay';
 import { I18N, getSavedLang } from '@/lib/i18n';
 
 function formatRupiah(num) {
@@ -33,6 +34,7 @@ export default function ItineraryPage() {
   const [payMode, setPayMode] = useState('personal'); // 'personal' | 'split'
   const [selectedDay, setSelectedDay] = useState('all');
   const [lang, setLang] = useState('en');
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     setLang(getSavedLang());
@@ -44,85 +46,94 @@ export default function ItineraryPage() {
   const t = I18N[lang] || I18N.id;
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(getStorageKey());
-      const parsed = raw ? JSON.parse(raw) : [];
-      const list = Array.isArray(parsed) && parsed.length > 0
-        ? parsed
-        : [
-            {
-              id: 'itin_dev_bali',
-              title: 'Trip Bali Squad (3H2M)',
-              limit: 3000000,
-              groupName: 'Trip Bali Squad',
-              items: [
-                { id: 'it_b1', day: 1, time: '08:00', activity: 'Tiket Pesawat PP (Bayar Sendiri)', cost: 1450000, payMode: 'personal' },
-                { id: 'it_b2', day: 1, time: '14:00', activity: 'Villa Seminyak (Split Bill Grup)', cost: 1800000, payMode: 'split' },
-                { id: 'it_b3', day: 1, time: '19:30', activity: 'Makan Malam Bebek Tepi Sawah', cost: 600000, payMode: 'split' },
-                { id: 'it_b4', day: 2, time: '10:00', activity: 'Sewa Motor & Bensin', cost: 150000, payMode: 'personal' },
-              ],
-            },
-            {
-              id: 'itin_dev_dinas',
-              title: 'Dinas Kantor Bandung',
-              limit: 1500000,
-              groupName: 'Tim Kantor Dev',
-              items: [
-                { id: 'it_d1', day: 1, time: '07:30', activity: 'Kereta Whoosh Jakarta-Bandung', cost: 300000, payMode: 'personal' },
-                { id: 'it_d2', day: 1, time: '12:30', activity: 'Lunch Tim Dev', cost: 420000, payMode: 'split' },
-              ],
-            },
-          ];
-      setPlans(list);
-      setActiveId(list[0].id);
+    let active = true;
+    const loadAll = async () => {
+      try {
+        const raw = localStorage.getItem(getStorageKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        const cachedList = Array.isArray(parsed) && parsed.length > 0 ? parsed : [];
+        if (cachedList.length > 0) {
+          setPlans(cachedList);
+          setActiveId(cachedList[0].id);
+        }
 
-      const txRaw = localStorage.getItem('catatstruk_transactions_v1');
-      const txs = txRaw ? JSON.parse(txRaw) : [];
-      if (Array.isArray(txs)) setTransactions(txs);
+        const txRaw = localStorage.getItem('catatstruk_transactions_v1');
+        const txs = txRaw ? JSON.parse(txRaw) : [];
+        if (Array.isArray(txs)) setTransactions(txs);
 
-      const grpRaw = localStorage.getItem('catatstruk_groups_v1');
-      const grp = grpRaw ? JSON.parse(grpRaw) : null;
-      if (grp && Array.isArray(grp.groups)) {
-        setGroupsData({ groups: grp.groups, friends: Array.isArray(grp.friends) ? grp.friends : [] });
+        const grpRaw = localStorage.getItem('catatstruk_groups_v1');
+        const grp = grpRaw ? JSON.parse(grpRaw) : null;
+        if (grp && Array.isArray(grp.groups)) {
+          setGroupsData({ groups: grp.groups, friends: Array.isArray(grp.friends) ? grp.friends : [] });
+        }
+
+        const authRaw = localStorage.getItem('catatstruk_auth_v1');
+        const auth = authRaw ? JSON.parse(authRaw) : null;
+        const headers = auth?.token ? { Authorization: `Bearer ${auth.token}` } : {};
+
+        const reqs = [
+          fetch('/api/itineraries', { headers })
+            .then((r) => r.json())
+            .then((d) => {
+              if (!active) return;
+              if (d?.ok && Array.isArray(d.itineraries) && d.itineraries.length > 0) {
+                setPlans(d.itineraries);
+                setActiveId(d.itineraries[0].id);
+                localStorage.setItem(getStorageKey(), JSON.stringify(d.itineraries));
+              } else if (cachedList.length === 0) {
+                const fallback = [
+                  {
+                    id: 'itin_dev_bali',
+                    title: 'Trip Bali Squad (3H2M)',
+                    limit: 3000000,
+                    groupName: 'Trip Bali Squad',
+                    items: [
+                      { id: 'it_b1', day: 1, time: '08:00', activity: 'Tiket Pesawat PP (Bayar Sendiri)', cost: 1450000, payMode: 'personal' },
+                      { id: 'it_b2', day: 1, time: '14:00', activity: 'Villa Seminyak (Split Bill Grup)', cost: 1800000, payMode: 'split' },
+                      { id: 'it_b3', day: 1, time: '19:30', activity: 'Makan Malam Bebek Tepi Sawah', cost: 600000, payMode: 'split' },
+                      { id: 'it_b4', day: 2, time: '10:00', activity: 'Sewa Motor & Bensin', cost: 150000, payMode: 'personal' },
+                    ],
+                  },
+                ];
+                setPlans(fallback);
+                setActiveId(fallback[0].id);
+              }
+            })
+            .catch(() => { }),
+          fetch('/api/friends', { headers })
+            .then((r) => r.json())
+            .then((d) => {
+              if (!active) return;
+              if (d?.ok) {
+                const nextGrp = { groups: d.groups || [], friends: d.friends || [] };
+                setGroupsData(nextGrp);
+                localStorage.setItem('catatstruk_groups_v1', JSON.stringify(nextGrp));
+              }
+            })
+            .catch(() => { }),
+        ];
+
+        if (auth?.token) {
+          reqs.push(
+            fetch('/api/transactions', { headers })
+              .then((r) => r.json())
+              .then((d) => {
+                if (!active) return;
+                if (d?.ok && Array.isArray(d.transactions) && d.transactions.length > 0) {
+                  setTransactions(d.transactions);
+                }
+              })
+              .catch(() => { })
+          );
+        }
+
+        await Promise.allSettled(reqs);
+      } catch { } finally {
+        if (active) setIsLoading(false);
       }
-
-      const authRaw = localStorage.getItem('catatstruk_auth_v1');
-      const auth = authRaw ? JSON.parse(authRaw) : null;
-      const headers = auth?.token ? { Authorization: `Bearer ${auth.token}` } : {};
-
-      fetch('/api/itineraries', { headers })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d?.ok && Array.isArray(d.itineraries) && d.itineraries.length > 0) {
-            setPlans(d.itineraries);
-            setActiveId(d.itineraries[0].id);
-            localStorage.setItem(getStorageKey(), JSON.stringify(d.itineraries));
-          }
-        })
-        .catch(() => { });
-
-      fetch('/api/friends', { headers })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d?.ok) {
-            const nextGrp = { groups: d.groups || [], friends: d.friends || [] };
-            setGroupsData(nextGrp);
-            localStorage.setItem('catatstruk_groups_v1', JSON.stringify(nextGrp));
-          }
-        })
-        .catch(() => { });
-
-      if (auth?.token) {
-        fetch('/api/transactions', { headers })
-          .then((r) => r.json())
-          .then((d) => {
-            if (d?.ok && Array.isArray(d.transactions) && d.transactions.length > 0) {
-              setTransactions(d.transactions);
-            }
-          })
-          .catch(() => { });
-      }
-    } catch { }
+    };
+    loadAll();
+    return () => { active = false; };
   }, []);
 
   const persistPlans = (next) => {
@@ -482,6 +493,11 @@ export default function ItineraryPage() {
           )}
         </section>
       </div>
+      <LoadingOverlay
+        visible={isLoading}
+        text={t.navLoading || 'Memuat…'}
+        ariaLabel={t.navLoading || 'Memuat'}
+      />
     </div>
   );
 }

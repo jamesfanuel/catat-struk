@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import AppNavigation from '@/components/AppNavigation';
 import CustomSelect from '@/components/CustomSelect';
+import LoadingOverlay from '@/components/LoadingOverlay';
 import { I18N, getSavedLang } from '@/lib/i18n';
 
 const SOCIAL_POSTS_KEY = 'catatstruk_social_posts_v1';
@@ -190,10 +191,11 @@ export default function SocialPage() {
   const [coords, setCoords] = useState(null);
   const [sortBy, setSortBy] = useState('newest');
   const [selectedAuthor, setSelectedAuthor] = useState('');
-  const [friendUsernames, setFriendUsernames] = useState(['andi.pratama', 'budi.santoso', 'citra.lestari', 'dewi.anggraini']);
+  const [friendUsernames, setFriendUsernames] = useState([]);
   const [copiedId, setCopiedId] = useState('');
   const [lang, setLang] = useState('en');
   const [currentUsername, setCurrentUsername] = useState('premium');
+  const [isLoading, setIsLoading] = useState(true);
 
   // Composer state for sharing user's own review
   const [showComposer, setShowComposer] = useState(false);
@@ -219,50 +221,73 @@ export default function SocialPage() {
   const t = I18N[lang] || I18N.en;
 
   useEffect(() => {
-    try {
-      const authRaw = localStorage.getItem('catatstruk_auth_v1');
-      const auth = authRaw ? JSON.parse(authRaw) : null;
-      if (auth?.user?.username) setCurrentUsername(auth.user.username);
+    let active = true;
+    const loadAll = async () => {
+      try {
+        const authRaw = localStorage.getItem('catatstruk_auth_v1');
+        const auth = authRaw ? JSON.parse(authRaw) : null;
+        if (auth?.user?.username) setCurrentUsername(auth.user.username);
 
-      const rawTx = localStorage.getItem('catatstruk_transactions_v1');
-      const txList = rawTx ? JSON.parse(rawTx) : [];
-      if (Array.isArray(txList)) setTransactions(txList);
+        const rawTx = localStorage.getItem('catatstruk_transactions_v1');
+        const txList = rawTx ? JSON.parse(rawTx) : [];
+        if (Array.isArray(txList)) setTransactions(txList);
 
-      const rawPosts = localStorage.getItem(SOCIAL_POSTS_KEY);
-      const postList = rawPosts ? JSON.parse(rawPosts) : [];
-      if (Array.isArray(postList)) setUserPosts(postList);
+        const rawPosts = localStorage.getItem(SOCIAL_POSTS_KEY);
+        const postList = rawPosts ? JSON.parse(rawPosts) : [];
+        if (Array.isArray(postList)) setUserPosts(postList);
 
-      fetch('/api/friends', {
-        headers: auth?.token ? { Authorization: `Bearer ${auth.token}` } : {},
-      })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d?.ok && Array.isArray(d.friends)) {
-            setFriendUsernames(d.friends.map((f) => String(f.friend_username || '').toLowerCase()).filter(Boolean));
-          }
-        })
-        .catch(() => { });
+        const headers = auth?.token ? { Authorization: `Bearer ${auth.token}` } : {};
+        const reqs = [
+          fetch('/api/friends', { headers })
+            .then((r) => r.json())
+            .then((d) => {
+              if (!active) return;
+              if (d?.ok && Array.isArray(d.friends)) {
+                setFriendUsernames(d.friends.map((f) => String(f.friend_username || '').toLowerCase()).filter(Boolean));
+              }
+            })
+            .catch(() => { }),
+          fetch('/api/social-journal', { headers })
+            .then((r) => r.json())
+            .then((d) => {
+              if (!active) return;
+              if (d?.ok && Array.isArray(d.posts) && d.posts.length > 0) {
+                const hydrated = d.posts.map((p) => {
+                  const meta = getCatMeta(p.cat);
+                  return {
+                    ...p,
+                    photo: p.photo || createFoodPreviewSvg(meta.icon, (p.resto || '').slice(0, 24), meta.bg1, meta.bg2),
+                    isUserPost: true,
+                  };
+                });
+                setUserPosts(hydrated);
+                localStorage.setItem(SOCIAL_POSTS_KEY, JSON.stringify(hydrated));
+              }
+            })
+            .catch(() => { }),
+        ];
 
-      fetch('/api/social-journal', {
-        headers: auth?.token ? { Authorization: `Bearer ${auth.token}` } : {},
-      })
-        .then((r) => r.json())
-        .then((d) => {
-          if (d?.ok && Array.isArray(d.posts) && d.posts.length > 0) {
-            const hydrated = d.posts.map((p) => {
-              const meta = getCatMeta(p.cat);
-              return {
-                ...p,
-                photo: p.photo || createFoodPreviewSvg(meta.icon, (p.resto || '').slice(0, 24), meta.bg1, meta.bg2),
-                isUserPost: true,
-              };
-            });
-            setUserPosts(hydrated);
-            localStorage.setItem(SOCIAL_POSTS_KEY, JSON.stringify(hydrated));
-          }
-        })
-        .catch(() => { });
-    } catch { }
+        if (auth?.token) {
+          reqs.push(
+            fetch('/api/transactions', { headers })
+              .then((r) => r.json())
+              .then((d) => {
+                if (!active) return;
+                if (d?.ok && Array.isArray(d.transactions) && d.transactions.length > 0) {
+                  setTransactions(d.transactions);
+                }
+              })
+              .catch(() => { })
+          );
+        }
+
+        await Promise.allSettled(reqs);
+      } catch { } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+    loadAll();
+    return () => { active = false; };
 
     try {
       const sp = new URLSearchParams(window.location.search);
@@ -928,6 +953,11 @@ export default function SocialPage() {
           })
         )}
       </section>
+      <LoadingOverlay
+        visible={isLoading}
+        text={t.navLoading || 'Memuat…'}
+        ariaLabel={t.navLoading || 'Memuat'}
+      />
     </div>
   );
 }

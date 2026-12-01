@@ -47,7 +47,16 @@ export default function AppNavigation({ showWhatsNew = true }) {
 
   useEffect(() => {
     const onFreq = (e) => setFriendReqCount(Number(e.detail) || 0);
+    const onLogoutReset = () => {
+      setFriendReqCount(0);
+      setProfileOpen(false);
+      setMenuOpen(false);
+      setScreenLocked(false);
+      setUserInfo({ username: '', email: '', initial: 'U', avatar: '' });
+    };
     window.addEventListener('catatstruk-friend-requests', onFreq);
+    window.addEventListener('catatstruk-logout', onLogoutReset);
+    window.addEventListener('catatstruk-auth-cleared', onLogoutReset);
     try {
       const authRaw = localStorage.getItem('catatstruk_auth_v1');
       const auth = authRaw ? JSON.parse(authRaw) : null;
@@ -62,7 +71,11 @@ export default function AppNavigation({ showWhatsNew = true }) {
           .catch(() => { });
       }
     } catch { }
-    return () => window.removeEventListener('catatstruk-friend-requests', onFreq);
+    return () => {
+      window.removeEventListener('catatstruk-friend-requests', onFreq);
+      window.removeEventListener('catatstruk-logout', onLogoutReset);
+      window.removeEventListener('catatstruk-auth-cleared', onLogoutReset);
+    };
   }, []);
 
   useEffect(() => {
@@ -214,6 +227,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
 
   // Tangkap klik ke route internal lain agar muncul animasi transisi yang sama dengan login
   useEffect(() => {
+    let fallbackTimer = null;
     const onDocClick = (e) => {
       if (!(e.target instanceof Element)) return;
       const anchor = e.target.closest('a[href]');
@@ -225,10 +239,18 @@ export default function AppNavigation({ showWhatsNew = true }) {
         setMenuOpen(false);
         setNavFading(false);
         setNavLoading(true);
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        fallbackTimer = setTimeout(() => {
+          setNavLoading(false);
+          setNavFading(false);
+        }, 6000);
       }
     };
     document.addEventListener('click', onDocClick, true);
-    return () => document.removeEventListener('click', onDocClick, true);
+    return () => {
+      document.removeEventListener('click', onDocClick, true);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+    };
   }, [pathname]);
 
   const handleToggleTheme = () => {
@@ -325,8 +347,10 @@ export default function AppNavigation({ showWhatsNew = true }) {
     } catch { }
     if (pathname === '/') {
       window.dispatchEvent(new CustomEvent('catatstruk-logout'));
+      const loginModal = document.getElementById('modal-login');
+      if (loginModal) loginModal.classList.remove('hidden');
     } else {
-      window.location.href = '/';
+      window.location.replace('/');
     }
   };
 
@@ -477,7 +501,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
               <span className="profile-trigger-initial">{userInfo.initial}</span>
             )}
             {friendReqCount > 0 && (
-              <span className="badge" style={{ top: '-2px', right: '-2px' }}>{friendReqCount}</span>
+              <span className="badge" style={{ top: '-4px', right: '-4px', zIndex: 2 }}>{friendReqCount}</span>
             )}
           </button>
         </div>
