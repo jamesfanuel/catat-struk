@@ -5072,7 +5072,7 @@ body:has(.app-sidebar.open) {
   border-radius: 999px;
   background: currentColor;
   transform-origin: center;
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
 }
 
 .hamburger-morph.is-open .hamburger-line:nth-child(1) {
@@ -5122,7 +5122,7 @@ body:has(.app-sidebar.open) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.25s ease, visibility 0.25s ease;
+  transition: opacity 0.48s ease, visibility 0.48s ease;
 }
 
 .app-drawer-backdrop.open {
@@ -5150,7 +5150,7 @@ body:has(.app-sidebar.open) {
   visibility: hidden;
   pointer-events: none;
   transform: translateX(-104%);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s ease;
 }
 
 .app-sidebar.open {
@@ -6235,6 +6235,9 @@ input[type="date"]:focus {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .whats-new-wa-hero {
@@ -6279,6 +6282,12 @@ input[type="date"]:focus {
   flex-direction: column;
   gap: 10px;
   padding: 0 20px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 
 .whats-new-wa-row {
@@ -7093,6 +7102,64 @@ input[type="date"]:focus {
 .ig-carousel-dot.active {
   background: #ffffff;
   width: 14px;
+}
+
+.batch-carousel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+
+.batch-carousel-arrow {
+  width: 34px;
+  height: 34px;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.batch-carousel-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.batch-carousel-center strong {
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.batch-carousel-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.batch-carousel-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.batch-carousel-dot.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
 }
 
 .temp-scan-grid {

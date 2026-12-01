@@ -56,7 +56,7 @@ export default function ReceiptHistoryCard() {
         <p data-i18n="emptyMonth">Belum ada struk tercatat di periode ini.</p>
       </div>
 
-      <input type="file" id="input-camera" accept="image/*" capture="environment" className="visually-hidden" tabIndex={-1} aria-hidden="true" />
+      <input type="file" id="input-camera" accept="image/*" multiple className="visually-hidden" tabIndex={-1} aria-hidden="true" />
       <input type="file" id="input-gallery" accept="image/*" multiple className="visually-hidden" tabIndex={-1} aria-hidden="true" />
 
       <div className="history-scan-wrap history-scan-centered" id="drop-zone">

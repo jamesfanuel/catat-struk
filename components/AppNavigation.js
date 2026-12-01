@@ -728,7 +728,13 @@ export default function AppNavigation({ showWhatsNew = true }) {
               <small>{userInfo.email}</small>
             </div>
           </div>
-          <button type="button" className="icon-btn" onClick={() => setProfileOpen(false)} aria-label="Tutup Profil">&times;</button>
+          <button type="button" className="sidebar-close-btn" onClick={() => setProfileOpen(false)} aria-label="Tutup Profil">
+            <span className={`hamburger-morph${profileOpen ? ' is-open' : ''}`} aria-hidden="true">
+              <span className="hamburger-line"></span>
+              <span className="hamburger-line"></span>
+              <span className="hamburger-line"></span>
+            </span>
+          </button>
         </div>
 
         <nav className="sidebar-nav">
