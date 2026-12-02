@@ -257,6 +257,30 @@ CREATE INDEX IF NOT EXISTS idx_friend_requests_to ON friend_requests(to_username
 GRANT ALL ON TABLE public.friend_requests TO service_role;
 GRANT USAGE, SELECT ON SEQUENCE public.friend_requests_id_seq TO service_role;
 
+-- Tabel visitor_logs (log akses & durasi impresi pengunjung publik / Demo Mode, terpisah dari audit_logs login)
+CREATE TABLE IF NOT EXISTS visitor_logs (
+  id BIGSERIAL PRIMARY KEY,
+  session_id VARCHAR(80) NOT NULL UNIQUE,
+  visitor_label VARCHAR(64) NOT NULL DEFAULT 'Public Visitor',
+  is_demo BOOLEAN NOT NULL DEFAULT FALSE,
+  path VARCHAR(128) NOT NULL DEFAULT '/',
+  referrer VARCHAR(255) DEFAULT 'Direct',
+  utm_source VARCHAR(64) DEFAULT '',
+  geo_origin VARCHAR(96) DEFAULT 'Local / Direct',
+  ip_masked VARCHAR(64) DEFAULT '-',
+  device_type VARCHAR(40) DEFAULT 'Unknown',
+  user_agent VARCHAR(255) DEFAULT '',
+  duration_sec INTEGER NOT NULL DEFAULT 0,
+  entered_at VARCHAR(19) NOT NULL DEFAULT to_char(NOW() AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS'),
+  last_seen_at VARCHAR(19) NOT NULL DEFAULT to_char(NOW() AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI:SS')
+);
+
+CREATE INDEX IF NOT EXISTS idx_visitor_logs_demo ON visitor_logs(is_demo, id DESC);
+CREATE INDEX IF NOT EXISTS idx_visitor_logs_entered ON visitor_logs(entered_at DESC);
+
+GRANT ALL ON TABLE public.visitor_logs TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.visitor_logs_id_seq TO service_role;
+
 -- Contoh data awal untuk pengujian (di-comment; aktifkan jika butuh user demo):
 -- INSERT INTO users (username, email, password, is_premium_until, sheet_url)
 -- VALUES

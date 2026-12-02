@@ -646,8 +646,10 @@ export default function LoginPageView() {
             locked: isLocked,
             cooldownUntil: cd > 0 ? Date.now() + cd * 1000 : 0,
           });
+          setError('');
+        } else {
+          setError(data.error || lt.errLoginFailed);
         }
-        setError(data.error || lt.errLoginFailed);
         setBusy(false);
         return;
       }
@@ -778,7 +780,15 @@ export default function LoginPageView() {
             </div>
           </div>
 
-          <div ref={langWrapRef} className={`lang-dropdown-wrap${langMenuOpen ? ' open' : ''}`}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <a
+              href="/demo"
+              className="btn btn-secondary"
+              style={{ textDecoration: 'none', padding: '7px 12px', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+            >
+              {lang === 'id' ? '👀 Coba Demo' : lang === 'ja' ? '👀 デモ' : '👀 Try Demo'}
+            </a>
+            <div ref={langWrapRef} className={`lang-dropdown-wrap${langMenuOpen ? ' open' : ''}`}>
             <button
               type="button"
               className="icon-btn lang-toggle-btn"
@@ -814,6 +824,7 @@ export default function LoginPageView() {
                   <span className="custom-option-check" aria-hidden="true">✓</span>
                 </button>
               ))}
+            </div>
             </div>
           </div>
         </div>
@@ -950,7 +961,7 @@ export default function LoginPageView() {
               </div>
 
               {mode === 'login' && attempts > 0 && !accountLocked && (
-                <p className="muted" style={{ color: '#b45309', fontWeight: 600 }}>
+                <p className="form-error">
                   {lt.attemptsMsg(attempts, MAX_ATTEMPTS, cooldownSeconds)}
                 </p>
               )}
@@ -1020,9 +1031,6 @@ export default function LoginPageView() {
                       ? lt.waitBtn(cooldownSeconds)
                       : lt.signIn}
                 </button>
-                <a href="/demo" className="btn btn-secondary btn-full" style={{ textAlign: 'center', textDecoration: 'none' }}>
-                  {lang === 'id' ? '👀 Coba Demo Tanpa Login' : lang === 'ja' ? '👀 ログインなしでデモを試す' : '👀 Try Demo Without Login'}
-                </a>
               </div>
 
             </form>

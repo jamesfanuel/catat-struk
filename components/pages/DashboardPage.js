@@ -9,12 +9,17 @@ import ItineraryPreviewCard from '@/components/ItineraryPreviewCard';
 import LoadingOverlay from '@/components/LoadingOverlay';
 import PasswordInput from '@/components/PasswordInput';
 import { initApp } from '@/lib/client/app-client';
+import { isDemoSession } from '@/lib/demo-data';
 
 export default function DashboardPage() {
   const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
     try {
+      if (isDemoSession()) {
+        setAuthReady(true);
+        return;
+      }
       const raw = localStorage.getItem('catatstruk_auth_v1');
       const auth = raw ? JSON.parse(raw) : null;
       if (!auth?.token || !auth?.user?.username) {

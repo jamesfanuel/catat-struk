@@ -6,6 +6,13 @@ import AppNavigation from '@/components/AppNavigation';
 import CustomSelect from '@/components/CustomSelect';
 import LoadingOverlay from '@/components/LoadingOverlay';
 import { I18N, getSavedLang } from '@/lib/i18n';
+import {
+  isDemoSession,
+  DEMO_USER,
+  DEMO_FRIENDS,
+  DEMO_TRANSACTIONS,
+  DEMO_SOCIAL_POSTS,
+} from '@/lib/demo-data';
 
 const SOCIAL_POSTS_KEY = 'catatstruk_social_posts_v1';
 
@@ -225,13 +232,29 @@ export default function SocialPage() {
     let active = true;
     const loadAll = async () => {
       try {
+        const demoMode = isDemoSession();
         const authRaw = localStorage.getItem('catatstruk_auth_v1');
         const auth = authRaw ? JSON.parse(authRaw) : null;
-        if (!auth?.token || !auth?.user?.username) {
+        if (!demoMode && (!auth?.token || !auth?.user?.username)) {
           window.location.replace('/login');
           return;
         }
         if (active) setAuthReady(true);
+        if (demoMode) {
+          setCurrentUsername(DEMO_USER.username);
+          setTransactions(DEMO_TRANSACTIONS.map((tx) => ({ ...tx })));
+          setFriendUsernames(DEMO_FRIENDS.map((f) => String(f.username || '').toLowerCase()).filter(Boolean));
+          const hydratedDemoPosts = DEMO_SOCIAL_POSTS.map((p) => {
+            const meta = getCatMeta(p.cat);
+            return {
+              ...p,
+              photo: p.photo || createFoodPreviewSvg(meta.icon, (p.resto || '').slice(0, 24), meta.bg1, meta.bg2),
+              isUserPost: true,
+            };
+          });
+          setUserPosts(hydratedDemoPosts);
+          return;
+        }
         if (auth?.user?.username) setCurrentUsername(auth.user.username);
 
         const rawTx = localStorage.getItem('catatstruk_transactions_v1');
@@ -570,7 +593,7 @@ export default function SocialPage() {
           >
             {showComposer ? ui.closeBtn : ui.postBtn}
           </button>
-          <Link href="/" className="btn btn-secondary">{t.backDashboard}</Link>
+          <Link href={isDemoSession() ? '/demo' : '/'} className="btn btn-secondary">{t.backDashboard}</Link>
         </div>
       </div>
 

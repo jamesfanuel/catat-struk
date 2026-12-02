@@ -8,7 +8,7 @@ import LoadingOverlay from '@/components/LoadingOverlay';
 import PasswordInput from '@/components/PasswordInput';
 import CustomSelect from '@/components/CustomSelect';
 import OnboardingTour, { TOUR_STORAGE_KEY } from '@/components/OnboardingTour';
-import { isDemoSession } from '@/lib/demo-data';
+import { isDemoSession, DEMO_USER } from '@/lib/demo-data';
 
 const LANG_OPTIONS = [
   { value: 'en', label: '🇬🇧 English (EN)', short: '🇬🇧 EN' },
@@ -25,9 +25,11 @@ const LAST_ACTIVITY_KEY = 'catatstruk_last_activity_v1';
 
 export default function AppNavigation({ showWhatsNew = true }) {
   const pathname = usePathname();
+  const isDashboard = pathname === '/' || pathname === '/demo' || pathname.startsWith('/demo/');
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [userInfo, setUserInfo] = useState({ username: '', email: '', initial: 'U', avatar: '' });
   const [isDark, setIsDark] = useState(false);
   const [lang, setLang] = useState('en');
@@ -115,16 +117,17 @@ export default function AppNavigation({ showWhatsNew = true }) {
         setTourOpen(true);
       }
 
+      const demoMode = isDemoSession();
       const authRaw = localStorage.getItem('catatstruk_auth_v1');
       const auth = authRaw ? JSON.parse(authRaw) : null;
-      if (!auth?.token || !auth?.user?.username) {
+      if (!demoMode && (!auth?.token || !auth?.user?.username)) {
         if (pathname !== '/login') {
           window.location.replace('/login');
           return;
         }
       }
-      const uname = auth?.user?.username || '';
-      const uemail = auth?.user?.email || '';
+      const uname = demoMode ? DEMO_USER.username : (auth?.user?.username || '');
+      const uemail = demoMode ? DEMO_USER.email : (auth?.user?.email || '');
       const avatar = uname ? (localStorage.getItem(`catatstruk_avatar_${uname}`) || '') : '';
       setUserInfo({
         username: uname || 'Guest',
@@ -146,7 +149,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
       });
     };
     const onStorage = (e) => {
-      if (e.key === 'catatstruk_auth_v1' && !e.newValue && pathname !== '/login') {
+      if (e.key === 'catatstruk_auth_v1' && !e.newValue && pathname !== '/login' && !isDemoSession()) {
         window.location.replace('/login');
       }
     };
@@ -439,7 +442,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
 
   const handleOpenSettings = () => {
     setProfileOpen(false);
-    if (pathname === '/') {
+    if (isDashboard) {
       window.dispatchEvent(new CustomEvent('catatstruk-open-settings'));
     } else {
       router.push('/?open=settings');
@@ -448,7 +451,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
 
   const handleOpenFriends = () => {
     setProfileOpen(false);
-    if (pathname === '/') {
+    if (isDashboard) {
       window.dispatchEvent(new CustomEvent('catatstruk-open-friends'));
     } else {
       router.push('/?open=friends');
@@ -456,7 +459,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
   };
 
   const handleOpenNotif = async () => {
-    if (pathname === '/') return; // Handled natively by app-client.js on Dashboard
+    if (isDashboard) return; // Handled natively by app-client.js on Dashboard
     setMenuOpen(false);
     setProfileOpen(false);
     setNotifOpen(true);
@@ -475,7 +478,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
   const handleOpenSheetGuide = () => {
     setMenuOpen(false);
     setProfileOpen(false);
-    if (pathname === '/') {
+    if (isDashboard) {
       window.dispatchEvent(new CustomEvent('catatstruk-open-sheet-guide'));
     } else {
       router.push('/?open=sheet-guide');
@@ -483,6 +486,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
   };
 
   const handleLogout = () => {
+    setLoggingOut(true);
     setProfileOpen(false);
     setMenuOpen(false);
     setScreenLocked(false);
@@ -498,12 +502,23 @@ export default function AppNavigation({ showWhatsNew = true }) {
       localStorage.removeItem(LAST_ACTIVITY_KEY);
       sessionStorage.removeItem(UNLOCKED_PATH_KEY);
       sessionStorage.removeItem('catatstruk_freq_toasted');
+      sessionStorage.removeItem('catatstruk_demo_mode');
     } catch { }
-    window.location.replace('/login');
+    const goLogin = () => window.location.replace('/login');
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => setTimeout(goLogin, 120));
+    } else {
+      setTimeout(goLogin, 120);
+    }
   };
 
   return (
     <>
+      <LoadingOverlay
+        visible={loggingOut}
+        text={t.signingOut || 'Sedang keluar…'}
+        ariaLabel={t.signingOut || 'Sedang keluar'}
+      />
       <header className="topbar">
         <div className="brand">
           <button
@@ -536,7 +551,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
         </div>
 
         <div className="topbar-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          {pathname === '/' && (
+          {isDashboard && (
             <>
               <button
                 type="button"
@@ -689,7 +704,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
         </div>
 
         <nav className="sidebar-nav">
-          <Link href="/" className={`sidebar-nav-item${pathname === '/' ? ' active' : ''}`}>
+          <Link href="/" className={`sidebar-nav-item${isDashboard ? ' active' : ''}`}>
             <span className="sidebar-nav-icon">📊</span>
             <div>
               <strong>{t.navDashboard}</strong>

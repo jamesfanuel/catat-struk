@@ -13,6 +13,13 @@ import {
   formatItineraryMoney,
   computeConfirmedAgendaActual,
 } from '@/lib/itinerary-currency';
+import {
+  isDemoSession,
+  DEMO_ITINERARIES,
+  DEMO_GROUPS,
+  DEMO_FRIENDS,
+  DEMO_TRANSACTIONS,
+} from '@/lib/demo-data';
 
 function getStorageKey() {
   try {
@@ -74,13 +81,26 @@ export default function ItineraryPage() {
           setGroupsData({ groups: grp.groups, friends: Array.isArray(grp.friends) ? grp.friends : [] });
         }
 
+        const demoMode = isDemoSession();
         const authRaw = localStorage.getItem('catatstruk_auth_v1');
         const auth = authRaw ? JSON.parse(authRaw) : null;
-        if (!auth?.token || !auth?.user?.username) {
+        if (!demoMode && (!auth?.token || !auth?.user?.username)) {
           window.location.replace('/login');
           return;
         }
         if (active) setAuthReady(true);
+
+        if (demoMode) {
+          const demoPlans = cachedList.length > 0 ? cachedList : DEMO_ITINERARIES.map((p) => ({ ...p, items: [...(p.items || [])] }));
+          if (active) {
+            setPlans(demoPlans);
+            setActiveId(demoPlans[0]?.id || '');
+            setGroupsData({ groups: [...DEMO_GROUPS], friends: DEMO_FRIENDS.map((f) => ({ ...f })) });
+            setTransactions(DEMO_TRANSACTIONS.map((t) => ({ ...t })));
+          }
+          return;
+        }
+
         const headers = { Authorization: `Bearer ${auth.token}` };
 
         const reqs = [
@@ -326,7 +346,7 @@ export default function ItineraryPage() {
           <span className="auth-badge">{t.itinBadge}</span>
           <h2>{t.itinHeading}</h2>
         </div>
-        <Link href="/" className="btn btn-secondary">{t.backDashboard}</Link>
+        <Link href={isDemoSession() ? '/demo' : '/'} className="btn btn-secondary">{t.backDashboard}</Link>
       </div>
 
       <div className="route-grid-2col">
@@ -343,7 +363,7 @@ export default function ItineraryPage() {
           </div>
 
           <div className="form-grid">
-            <div className="field">
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
               <label>{t.itinNameLbl}</label>
               <input
                 type="text"
@@ -352,7 +372,7 @@ export default function ItineraryPage() {
                 placeholder="e.g. Bandung Trip / Bali"
               />
             </div>
-            <div className="field">
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
               <label>{lang === 'en' ? `Budget Limit (${planCurrency})` : `Batas Anggaran (${planCurrency})`}</label>
               <div className="currency-input">
                 <span className="currency-prefix">{curMeta.symbol.trim()}</span>
