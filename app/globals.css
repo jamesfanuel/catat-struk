@@ -5093,13 +5093,43 @@ body:has(.app-sidebar.open) {
 .batch-card-grid select,
 .batch-card-grid .custom-select-wrap {
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+}
+
+.batch-card-grid input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+}
+
+.batch-subitems-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.batch-subitem-row {
+  display: grid;
+  grid-template-columns: 1fr 54px 100px 28px;
+  gap: 6px;
+  align-items: center;
+}
+
+.batch-subitem-row input {
+  padding: 6px 8px;
+  font-size: 0.8rem;
 }
 
 @media (max-width: 520px) {
   .batch-card-grid {
     grid-template-columns: 1fr;
+  }
+
+  .batch-subitem-row {
+    grid-template-columns: 1fr 48px 88px 26px;
+    gap: 4px;
   }
 }
 
