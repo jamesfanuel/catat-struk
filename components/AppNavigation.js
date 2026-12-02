@@ -38,6 +38,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifVersions, setNotifVersions] = useState([]);
   const [notifFetching, setNotifFetching] = useState(false);
+  const [latestVersion, setLatestVersion] = useState('');
   const [screenLocked, setScreenLocked] = useState(false);
   const [lockReason, setLockReason] = useState('route');
   const [unlockPassword, setUnlockPassword] = useState('');
@@ -51,6 +52,19 @@ export default function AppNavigation({ showWhatsNew = true }) {
   const [unlockOtpToken, setUnlockOtpToken] = useState('');
   const [unlockMaskedEmail, setUnlockMaskedEmail] = useState('');
   const [friendReqCount, setFriendReqCount] = useState(0);
+
+  useEffect(() => {
+    fetch('/api/version', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok && Array.isArray(d.versions)) {
+          setNotifVersions(d.versions);
+          if (d.latestVersion) setLatestVersion(String(d.latestVersion));
+          else if (d.versions[0]?.version) setLatestVersion(String(d.versions[0].version));
+        }
+      })
+      .catch(() => { });
+  }, []);
 
   useEffect(() => {
     const onFreq = (e) => setFriendReqCount(Number(e.detail) || 0);
@@ -641,7 +655,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
             <span className="sidebar-logo-dot">🧾</span>
             <div>
               <strong>CatatStruk</strong>
-              <small>v1.2 Financial Suite</small>
+              <small>{latestVersion ? `${latestVersion} Financial Suite` : 'Financial Suite'}</small>
             </div>
           </div>
           <button type="button" className="sidebar-close-btn" onClick={() => setMenuOpen(false)} aria-label="Tutup Menu">
