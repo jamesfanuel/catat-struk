@@ -5085,6 +5085,24 @@ body:has(.app-sidebar.open) {
   gap: 8px;
 }
 
+.batch-card-grid .field {
+  min-width: 0;
+}
+
+.batch-card-grid input,
+.batch-card-grid select,
+.batch-card-grid .custom-select-wrap {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 520px) {
+  .batch-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .batch-card-grid .field.full {
   grid-column: 1 / -1;
 }
