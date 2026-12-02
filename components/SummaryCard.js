@@ -13,9 +13,7 @@ export default function SummaryCard() {
           </button>
           <select id="period-filter" className="visually-hidden" aria-hidden="true" tabIndex="-1"></select>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div id="budget-streak-badge" className="streak-badge hidden" role="status" aria-live="polite"></div>
-          <button type="button" id="btn-open-share" className="share-icon-btn" title="Share Recap" aria-label="Share Recap">
+        <button type="button" id="btn-open-share" className="share-icon-btn" title="Share Recap" aria-label="Share Recap">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="18" cy="5" r="3" />
             <circle cx="6" cy="12" r="3" />
@@ -24,8 +22,7 @@ export default function SummaryCard() {
             <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
           </svg>
           <span data-i18n="btnShare">Bagikan</span>
-          </button>
-        </div>
+        </button>
       </div>
 
       <div className="summary-top">

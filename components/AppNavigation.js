@@ -8,6 +8,7 @@ import LoadingOverlay from '@/components/LoadingOverlay';
 import PasswordInput from '@/components/PasswordInput';
 import CustomSelect from '@/components/CustomSelect';
 import OnboardingTour, { TOUR_STORAGE_KEY } from '@/components/OnboardingTour';
+import { isDemoSession } from '@/lib/demo-data';
 
 const LANG_OPTIONS = [
   { value: 'en', label: '🇬🇧 English (EN)', short: '🇬🇧 EN' },
@@ -175,6 +176,10 @@ export default function AppNavigation({ showWhatsNew = true }) {
   useEffect(() => {
     const checkLockState = () => {
       try {
+        if (isDemoSession()) {
+          setScreenLocked(false);
+          return;
+        }
         const authRaw = localStorage.getItem('catatstruk_auth_v1');
         const auth = authRaw ? JSON.parse(authRaw) : null;
         if (!auth?.token || !auth?.user?.username) {
@@ -189,12 +194,15 @@ export default function AppNavigation({ showWhatsNew = true }) {
           setScreenLocked(true);
           return;
         }
-        const unlockedPath = sessionStorage.getItem(UNLOCKED_PATH_KEY);
-        // Unlock screen hanya wajib saat membuka Dashboard ('/') atau saat idle > 15 menit
-        if (pathname === '/' && unlockedPath !== '/') {
+        const isUnlocked = Boolean(sessionStorage.getItem(UNLOCKED_PATH_KEY));
+        // Unlock screen hanya wajib sekali di awal sesi saat membuka Dashboard ('/') atau jika idle > 15 menit
+        if (pathname === '/' && !isUnlocked) {
           setLockReason('route');
           setScreenLocked(true);
         } else {
+          if (!isUnlocked && pathname !== '/') {
+            sessionStorage.setItem(UNLOCKED_PATH_KEY, 'unlocked');
+          }
           if (!lastAct) localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
           setScreenLocked(false);
         }
@@ -354,7 +362,7 @@ export default function AppNavigation({ showWhatsNew = true }) {
         setUnlockBusy(false);
         return;
       }
-      sessionStorage.setItem(UNLOCKED_PATH_KEY, pathname);
+      sessionStorage.setItem(UNLOCKED_PATH_KEY, 'unlocked');
       localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
       setUnlockPassword('');
       setUnlockError('');
@@ -646,6 +654,20 @@ export default function AppNavigation({ showWhatsNew = true }) {
           </button>
         </div>
       </header>
+
+      {isDemoSession() && (
+        <div className="demo-mode-banner" role="region" aria-label="Demo Mode">
+          <span>
+            👀 <strong>{lang === 'en' ? 'Demo Mode' : 'Mode Demo'}</strong> —{' '}
+            {lang === 'en'
+              ? 'Exploring sample data without login (changes are not saved).'
+              : 'Melihat tampilan aplikasi dengan data contoh (tanpa login).'}
+          </span>
+          <a href="/login" className="btn btn-primary" style={{ padding: '5px 12px', fontSize: '0.78rem', textDecoration: 'none' }}>
+            {lang === 'en' ? 'Sign In / Sign Up' : 'Masuk / Daftar'}
+          </a>
+        </div>
+      )}
 
       {/* Sidebar / Mobile Slide-out Drawer */}
       <div className={`app-drawer-backdrop${menuOpen ? ' open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden={!menuOpen} />

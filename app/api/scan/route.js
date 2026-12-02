@@ -18,10 +18,13 @@ export async function POST(request) {
 
   try {
     const body = await request.json().catch(() => ({}));
-    const { imageBase64, model = 'gemini-flash-lite-latest', today } = body;
-    if (!imageBase64) {
+    const { imageBase64: rawImg, model = 'gemini-flash-lite-latest', today } = body;
+    if (!rawImg) {
       return NextResponse.json({ ok: false, error: 'Gambar struk kosong.' }, { status: 400 });
     }
+    const mimeMatch = String(rawImg).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+    const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+    const imageBase64 = String(rawImg).replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
 
     const fallbackDate = /^\d{4}-\d{2}-\d{2}$/.test(today || '')
       ? today
@@ -53,16 +56,16 @@ Aturan penting:
       model,
       'gemini-flash-lite-latest',
       'gemini-flash-latest',
-      'gemini-3.8-flash',
-      'gemini-3.5-flash-lite',
-      'gemini-3.5-flash',
+      'gemini-2.5-flash',
+      'gemini-2.0-flash',
     ].filter((v, i, arr) => v && arr.indexOf(v) === i);
 
-    let gemRes = null;
+    let parsed = null;
+    let lastStatus = 500;
     let lastErrText = '';
     for (const m of candidates) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      gemRes = await fetch(endpoint, {
+      const gemRes = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -70,7 +73,7 @@ Aturan penting:
             {
               parts: [
                 { text: prompt },
-                { inline_data: { mime_type: 'image/jpeg', data: imageBase64 } },
+                { inline_data: { mime_type: mimeType, data: imageBase64 } },
               ],
             },
           ],
@@ -80,27 +83,40 @@ Aturan penting:
           },
         }),
       });
-      if (gemRes.ok) break;
-      lastErrText = await gemRes.text();
-      if (![404, 429, 500, 502, 503, 504].includes(gemRes.status)) break;
-      await new Promise((r) => setTimeout(r, 400));
+      if (!gemRes.ok) {
+        lastStatus = gemRes.status;
+        lastErrText = await gemRes.text().catch(() => '');
+        if (![404, 429, 500, 502, 503, 504].includes(gemRes.status)) break;
+        await new Promise((r) => setTimeout(r, 350));
+        continue;
+      }
+
+      const json = await gemRes.json().catch(() => null);
+      const parts = json?.candidates?.[0]?.content?.parts || [];
+      const textPart = parts.find((p) => !p?.thought && typeof p?.text === 'string') || parts[parts.length - 1];
+      const rawText = String(textPart?.text || '').trim();
+      if (!rawText) {
+        lastStatus = 502;
+        lastErrText = 'Respon Gemini kosong.';
+        continue;
+      }
+      try {
+        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+        const obj = JSON.parse(cleaned);
+        parsed = Array.isArray(obj) ? obj[0] : obj;
+        if (parsed && typeof parsed === 'object') break;
+      } catch (parseErr) {
+        lastStatus = 502;
+        lastErrText = `JSON parse gagal: ${parseErr.message}`;
+      }
     }
 
-    if (!gemRes || !gemRes.ok) {
-      const status = gemRes ? gemRes.status : 500;
+    if (!parsed || typeof parsed !== 'object') {
       return NextResponse.json(
-        { ok: false, error: `Gemini API error (${status}): ${lastErrText.slice(0, 160)}` },
-        { status }
+        { ok: false, error: `Gemini API error (${lastStatus}): ${lastErrText.slice(0, 160)}` },
+        { status: lastStatus }
       );
     }
-
-    const json = await gemRes.json();
-    const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      return NextResponse.json({ ok: false, error: 'Respon Gemini kosong.' }, { status: 502 });
-    }
-
-    const parsed = JSON.parse(rawText);
     const rawTotal = Math.max(0, Math.round(Number(parsed.total) || 0));
     const rawTax = Math.max(0, Math.round(Number(parsed.tax) || 0));
     const rawService = Math.max(0, Math.round(Number(parsed.service) || 0));

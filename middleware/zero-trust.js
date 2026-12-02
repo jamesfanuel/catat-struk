@@ -20,6 +20,7 @@ export const PUBLIC_API_PATHS = new Set([
   '/api/auth/oauth/apple/callback',
   '/api/admin/login',
   '/api/version',
+  '/api/visitor-log',
 ]);
 
 const SPOOFABLE_HEADERS = [

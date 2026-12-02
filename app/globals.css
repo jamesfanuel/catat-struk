@@ -395,7 +395,24 @@ body:has(.app-sidebar.open) {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .summary-header-row {
+    gap: 6px;
+  }
+
+  .streak-badge {
+    font-size: 0.69rem;
+    padding: 3px 8px;
+    max-width: 100%;
+  }
+
+  .app-shell {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .summary-top {
@@ -1726,6 +1743,10 @@ body:has(.app-sidebar.open) {
   touch-action: none;
 }
 
+#modal-receipt .modal-sheet {
+  max-width: 660px;
+}
+
 .modal-sheet {
   position: relative;
   width: 100%;
@@ -1870,6 +1891,16 @@ body:has(.app-sidebar.open) {
   padding-right: 36px;
   font-weight: 600;
   cursor: pointer;
+}
+
+#form-utility-custom-wrap.is-disabled label {
+  opacity: 0.6;
+}
+
+#form-utility-custom:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: var(--surface-alt);
 }
 
 .field input:focus,
@@ -2555,9 +2586,9 @@ body:has(.app-sidebar.open) {
 .owner-dropdown-menu {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
+  left: auto;
   right: 0;
-  min-width: 220px;
+  width: clamp(220px, 64vw, 290px);
   max-height: 210px;
   overflow-y: auto;
   z-index: 70;
@@ -3182,28 +3213,37 @@ body:has(.app-sidebar.open) {
 
 /* Budget Streak Badge & Over-Budget Notification */
 @keyframes streakGlow {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35);
   }
+
   50% {
     box-shadow: 0 0 12px 2px rgba(245, 158, 11, 0.55);
   }
 }
 
 @keyframes flameBounce {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0) scale(1);
   }
+
   50% {
     transform: translateY(-2px) scale(1.14);
   }
 }
 
 @keyframes overBudgetPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35);
   }
+
   50% {
     transform: scale(1.01);
     box-shadow: 0 0 10px 2px rgba(239, 68, 68, 0.4);
@@ -3228,6 +3268,22 @@ body:has(.app-sidebar.open) {
 .streak-badge .streak-flame {
   display: inline-block;
   animation: flameBounce 1.4s ease-in-out infinite;
+}
+
+.streak-badge-topbar {
+  align-self: flex-start;
+  margin: 4px 0 6px;
+  color: #92400e;
+  background: linear-gradient(135deg, rgba(254, 243, 199, 0.95), rgba(253, 230, 138, 0.85));
+  border-color: rgba(245, 158, 11, 0.55);
+  font-size: 0.74rem;
+  padding: 4px 12px;
+}
+
+[data-theme="dark"] .streak-badge-topbar {
+  color: #fef3c7;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(249, 115, 22, 0.28));
+  border-color: rgba(251, 191, 36, 0.55);
 }
 
 .budget-status-notice {
@@ -4527,6 +4583,7 @@ body:has(.app-sidebar.open) {
     opacity: 0;
     transform: scale(0.92) translateY(10px);
   }
+
   100% {
     opacity: 1;
     transform: scale(1) translateY(0);
@@ -4888,7 +4945,45 @@ body:has(.app-sidebar.open) {
   white-space: nowrap;
 }
 
-.merchant-suggest-chips,
+@keyframes autoDropIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.merchant-autocomplete-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.merchant-suggest-chips {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+  max-height: 210px;
+  overflow-y: auto;
+  animation: autoDropIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .merchant-suggest-chips {
+  background: #16202a;
+}
+
 .batch-merchant-chips {
   display: flex;
   flex-wrap: wrap;
@@ -4906,6 +5001,26 @@ body:has(.app-sidebar.open) {
   border-radius: 999px;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.merchant-chip.merchant-auto-opt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 0.82rem;
+}
+
+.merchant-chip.merchant-auto-opt:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .merchant-chip:hover {
@@ -4994,6 +5109,34 @@ body:has(.app-sidebar.open) {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin-bottom: 12px;
+}
+
+#dash-merchant-summary {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+#dash-merchant-summary .reimburse-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 11px;
+  min-width: 0;
+}
+
+#dash-merchant-summary .reimburse-stat span {
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+#dash-merchant-summary .reimburse-stat strong {
+  font-size: 0.86rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
 }
 
 .merchant-stats-list {
@@ -6180,6 +6323,50 @@ select:focus,
 select:focus-visible {
   outline: none;
   box-shadow: none;
+}
+
+/* Global Modern Smooth Scrollbars */
+html {
+  scroll-behavior: smooth;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
+  transition: background-color 0.2s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 118, 110, 0.65);
+}
+
+.demo-mode-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.1), rgba(16, 185, 129, 0.12));
+  border: 1px solid rgba(15, 118, 110, 0.28);
+  color: var(--text);
+  font-size: 0.82rem;
 }
 
 /* Custom Modern Buttons */

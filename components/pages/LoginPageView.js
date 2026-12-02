@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import PasswordInput from '@/components/PasswordInput';
 import LoadingOverlay from '@/components/LoadingOverlay';
 import { getSavedLang, setSavedLang } from '@/lib/i18n';
+import { startVisitorImpressionTracker } from '@/lib/demo-data';
 
 const LANG_OPTIONS = [
   { value: 'en', label: '🇬🇧 English (EN)', short: '🇬🇧 EN' },
@@ -364,15 +365,28 @@ export default function LoginPageView() {
   const [unlockMaskedEmail, setUnlockMaskedEmail] = useState('');
 
   useEffect(() => {
+    const stopTracker = startVisitorImpressionTracker({
+      isDemo: false,
+      path: '/login',
+      visitorLabel: 'Login Visitor',
+    });
+    return () => stopTracker();
+  }, []);
+
+  useEffect(() => {
     try {
       const savedTheme = localStorage.getItem('catatstruk_theme_v1') || 'light';
       document.documentElement.setAttribute('data-theme', savedTheme === 'dark' ? 'dark' : 'light');
       setLang(getSavedLang());
 
-      // Auto-download Android APK when opened on mobile browser (once per session, skip inside APK)
-      const isInNativeApk = /CatatStrukApp/i.test(navigator.userAgent);
-      const isMobileBrowser = !isInNativeApk && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth <= 768);
-      if (isMobileBrowser && !sessionStorage.getItem('catatstruk_apk_autodl')) {
+      // Auto-download Android APK only on Android browsers (skip iOS/Safari and native APK)
+      const ua = navigator.userAgent || '';
+      const isInNativeApk = /CatatStrukApp/i.test(ua);
+      const isIosOrSafari = /iPhone|iPad|iPod/i.test(ua)
+        || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
+        || (/Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Android/i.test(ua));
+      const isAndroidBrowser = !isInNativeApk && !isIosOrSafari && /Android/i.test(ua);
+      if (isAndroidBrowser && !sessionStorage.getItem('catatstruk_apk_autodl')) {
         sessionStorage.setItem('catatstruk_apk_autodl', '1');
         const a = document.createElement('a');
         a.href = '/downloads/CatatStruk.apk';
@@ -992,7 +1006,7 @@ export default function LoginPageView() {
               )}
               {error && <p className="form-error">{error}</p>}
 
-              <div className="modal-footer auth-footer-center" style={{ padding: '8px 0 0', border: 'none', overflow: 'visible' }}>
+              <div className="modal-footer auth-footer-center" style={{ padding: '8px 0 0', border: 'none', overflow: 'visible', flexDirection: 'column', gap: '8px' }}>
                 <button
                   type="submit"
                   className="btn btn-primary btn-full"
@@ -1006,6 +1020,9 @@ export default function LoginPageView() {
                       ? lt.waitBtn(cooldownSeconds)
                       : lt.signIn}
                 </button>
+                <a href="/demo" className="btn btn-secondary btn-full" style={{ textAlign: 'center', textDecoration: 'none' }}>
+                  {lang === 'id' ? '👀 Coba Demo Tanpa Login' : lang === 'ja' ? '👀 ログインなしでデモを試す' : '👀 Try Demo Without Login'}
+                </a>
               </div>
 
             </form>

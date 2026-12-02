@@ -53,6 +53,7 @@ export default function DashboardPage() {
 
         <main className="main-content">
           <div className="dashboard-left">
+            <div id="budget-streak-badge" className="streak-badge streak-badge-topbar hidden" role="status" aria-live="polite"></div>
             <SummaryCard />
 
             <section className="card chart-card" id="chart-section">
@@ -161,9 +162,10 @@ export default function DashboardPage() {
               <div className="form-grid">
                 <div className="field full">
                   <label htmlFor="form-merchant">Konfirmasi Nama Merchant / Toko <span className="req-star" aria-hidden="true">*</span></label>
-                  <input type="text" id="form-merchant" list="merchant-history-list" required placeholder="e.g. Starbucks, Indomaret, Kopi Kenangan" autoComplete="off" />
-                  <datalist id="merchant-history-list"></datalist>
-                  <div id="merchant-suggest-chips" className="merchant-suggest-chips hidden"></div>
+                  <div className="merchant-autocomplete-wrap">
+                    <input type="text" id="form-merchant" required placeholder="e.g. Starbucks, Indomaret, Kopi Kenangan" autoComplete="off" />
+                    <div id="merchant-suggest-chips" className="merchant-suggest-chips hidden" role="listbox" aria-label="Rekomendasi Merchant"></div>
+                  </div>
                   <small id="merchant-visit-hint" className="merchant-visit-hint hidden"></small>
                 </div>
 
@@ -191,18 +193,6 @@ export default function DashboardPage() {
                   </select>
                 </div>
 
-                <div className="field hidden" id="form-utility-custom-wrap">
-                  <label htmlFor="form-utility-custom">Custom Utility Name (Private to You)</label>
-                  <input
-                    type="text"
-                    id="form-utility-custom"
-                    list="user-utility-datalist"
-                    placeholder="e.g. Electricity, Internet, Water, Parking..."
-                    autoComplete="off"
-                  />
-                  <datalist id="user-utility-datalist"></datalist>
-                </div>
-
                 <div className="field">
                   <label htmlFor="form-payment">Payment Method <span className="req-star" aria-hidden="true">*</span></label>
                   <select id="form-payment">
@@ -213,6 +203,19 @@ export default function DashboardPage() {
                     <option value="E-Wallet">E-Wallet</option>
                     <option value="Transfer">Bank Transfer</option>
                   </select>
+                </div>
+
+                <div className="field" id="form-utility-custom-wrap">
+                  <label htmlFor="form-utility-custom">Custom Utility Name (Private to You)</label>
+                  <input
+                    type="text"
+                    id="form-utility-custom"
+                    list="user-utility-datalist"
+                    placeholder="e.g. Electricity, Internet, Water, Parking..."
+                    autoComplete="off"
+                    disabled
+                  />
+                  <datalist id="user-utility-datalist"></datalist>
                 </div>
 
                 <div className="field full">
@@ -238,7 +241,7 @@ export default function DashboardPage() {
                   <div id="items-container" className="items-container"></div>
                 </div>
 
-                <div className="field">
+                <div id="field-service-pct" className="field hidden">
                   <label htmlFor="form-service-pct">Service Charge (% Optional)</label>
                   <div className="currency-input">
                     <input type="text" id="form-service-pct" inputMode="decimal" placeholder="0" autoComplete="off" style={{ paddingLeft: '12px' }} />
@@ -246,7 +249,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="field">
+                <div id="field-tax-pct" className="field hidden">
                   <label htmlFor="form-tax-pct">Tax / PB1 (% Optional)</label>
                   <div className="currency-input">
                     <input type="text" id="form-tax-pct" inputMode="decimal" placeholder="0" autoComplete="off" style={{ paddingLeft: '12px' }} />
