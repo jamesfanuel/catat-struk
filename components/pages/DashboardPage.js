@@ -58,14 +58,14 @@ export default function DashboardPage() {
             <section className="card chart-card" id="chart-section">
               <div className="card-header">
                 <h3 data-i18n="expensesByCat">Pengeluaran per Kategori</h3>
-                <button id="btn-export-csv" className="link-btn" data-i18n="exportCsv">Ekspor CSV</button>
               </div>
               <div className="chart-body">
                 <div className="donut-wrap" id="donut-wrap">
                   <svg id="donut-svg" viewBox="0 0 120 120" className="donut-svg"></svg>
                   <div className="donut-center">
-                    <span id="donut-top-cat">-</span>
-                    <small id="donut-top-pct">0%</small>
+                    <span id="donut-top-cat" className="donut-center-title">-</span>
+                    <strong id="donut-top-amount" className="donut-center-amount">Rp 0</strong>
+                    <small id="donut-top-pct" className="donut-center-meta">0%</small>
                   </div>
                 </div>
                 <ul className="category-legend" id="category-legend"></ul>
@@ -987,6 +987,39 @@ export default function DashboardPage() {
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Itinerary Actual Cost Edit Pop-up Modal */}
+      <div id="modal-itin-actual" className="modal modal-center hidden" role="dialog" aria-modal="true" aria-labelledby="itin-actual-modal-title">
+        <div className="modal-backdrop" data-close="modal-itin-actual"></div>
+        <div className="modal-sheet itin-actual-pop-sheet">
+          <div className="modal-header">
+            <div>
+              <span className="auth-badge">ACTUAL COST</span>
+              <h3 id="itin-actual-modal-title">Ubah Biaya Aktual Agenda</h3>
+            </div>
+            <button type="button" className="icon-btn" data-close="modal-itin-actual" aria-label="Close">&times;</button>
+          </div>
+          <form id="itin-actual-form" className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="itin-actual-summary-pill">
+              <strong id="itin-actual-activity-name">-</strong>
+              <small id="itin-actual-plan-cost" className="muted">Plan: -</small>
+            </div>
+            <div className="field" style={{ margin: 0 }}>
+              <label htmlFor="itin-actual-name-input" id="itin-actual-name-label">Nama Agenda / Item</label>
+              <input type="text" id="itin-actual-name-input" placeholder="Nama aktivitas / item..." required />
+            </div>
+            <div className="field" style={{ margin: 0 }}>
+              <label htmlFor="itin-actual-input" id="itin-actual-input-label">Biaya Aktual</label>
+              <input type="text" id="itin-actual-input" inputMode="numeric" placeholder="Rp 0" required />
+            </div>
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+              <button type="button" id="btn-itin-actual-match" className="btn btn-secondary">✓ Sesuai Plan</button>
+              <button type="button" className="btn btn-secondary" data-close="modal-itin-actual">Batal</button>
+              <button type="submit" className="btn btn-primary">Simpan Aktual</button>
+            </div>
+          </form>
         </div>
       </div>
 

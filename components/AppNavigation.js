@@ -487,13 +487,13 @@ export default function AppNavigation({ showWhatsNew = true }) {
           <button
             type="button"
             id="btn-menu-toggle"
-            className="icon-btn hamburger-btn"
+            className={`icon-btn hamburger-btn${menuOpen ? ' is-hidden' : ''}`}
             onClick={() => setMenuOpen((prev) => !prev)}
             title="Menu Navigasi"
             aria-label="Buka Menu Navigasi"
             aria-expanded={menuOpen}
           >
-            <span className={`hamburger-morph${menuOpen ? ' is-open' : ''}`} aria-hidden="true">
+            <span className="hamburger-morph" aria-hidden="true">
               <span className="hamburger-line"></span>
               <span className="hamburger-line"></span>
               <span className="hamburger-line"></span>
@@ -645,11 +645,10 @@ export default function AppNavigation({ showWhatsNew = true }) {
             </div>
           </div>
           <button type="button" className="sidebar-close-btn" onClick={() => setMenuOpen(false)} aria-label="Tutup Menu">
-            <span className={`hamburger-morph${menuOpen ? ' is-open' : ''}`} aria-hidden="true">
-              <span className="hamburger-line"></span>
-              <span className="hamburger-line"></span>
-              <span className="hamburger-line"></span>
-            </span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </button>
         </div>
 
@@ -729,11 +728,10 @@ export default function AppNavigation({ showWhatsNew = true }) {
             </div>
           </div>
           <button type="button" className="sidebar-close-btn" onClick={() => setProfileOpen(false)} aria-label="Tutup Profil">
-            <span className={`hamburger-morph${profileOpen ? ' is-open' : ''}`} aria-hidden="true">
-              <span className="hamburger-line"></span>
-              <span className="hamburger-line"></span>
-              <span className="hamburger-line"></span>
-            </span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </button>
         </div>
 

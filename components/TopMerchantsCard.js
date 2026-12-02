@@ -6,9 +6,9 @@ export default function TopMerchantsCard() {
       <div className="card-header">
         <h3 data-i18n="topMerchantTitle">🏪 Top Merchant</h3>
         <div className="merchant-group-tabs" role="tablist" aria-label="Filter Top Merchant">
-          <button type="button" className="merchant-group-btn dash-mgroup-btn active" data-dash-mgroup="month" data-i18n="filterMonth">Bulan Ini</button>
+          <button type="button" className="merchant-group-btn dash-mgroup-btn" data-dash-mgroup="month" data-i18n="filterMonth">Bulan Ini</button>
           <button type="button" className="merchant-group-btn dash-mgroup-btn" data-dash-mgroup="year" data-i18n="filterYear">Tahun Ini</button>
-          <button type="button" className="merchant-group-btn dash-mgroup-btn" data-dash-mgroup="all" data-i18n="filterAll">Semua</button>
+          <button type="button" className="merchant-group-btn dash-mgroup-btn active" data-dash-mgroup="all" data-i18n="filterAll">Semua</button>
         </div>
       </div>
       <div className="dash-merchant-toolbar">
@@ -21,7 +21,15 @@ export default function TopMerchantsCard() {
           </button>
         </div>
       </div>
-      <div id="dashboard-top-merchants-list" className="dashboard-top-merchants-list"></div>
+      <div className="search-box" style={{ marginBottom: '10px' }}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input type="search" id="dash-merchant-search" placeholder="Cari nama merchant..." />
+      </div>
+      <div id="dash-merchant-summary" className="merchant-stats-summary"></div>
+      <div id="dashboard-top-merchants-list" className="merchant-stats-list dashboard-top-merchants-list"></div>
     </section>
   );
 }

@@ -6,7 +6,6 @@ export default function ReceiptHistoryCard() {
       <div className="card-header">
         <h3 data-i18n="receiptHistory">Riwayat Struk</h3>
         <div className="filter-row" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <button type="button" id="btn-open-merchants" className="link-btn merchant-stats-btn" title="Statistik Kunjungan Merchant" data-i18n="btnMerchantStats">🏪 Merchant</button>
           <select id="category-filter" className="mini-select" aria-label="Filter Category">
             <option value="all" data-i18n="allCategories">Semua Kategori</option>
             <option value="Food n Beverages">Food n Beverages</option>

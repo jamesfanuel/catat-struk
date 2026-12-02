@@ -13,7 +13,9 @@ export default function SummaryCard() {
           </button>
           <select id="period-filter" className="visually-hidden" aria-hidden="true" tabIndex="-1"></select>
         </div>
-        <button type="button" id="btn-open-share" className="share-icon-btn" title="Share Recap" aria-label="Share Recap">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div id="budget-streak-badge" className="streak-badge hidden" role="status" aria-live="polite"></div>
+          <button type="button" id="btn-open-share" className="share-icon-btn" title="Share Recap" aria-label="Share Recap">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="18" cy="5" r="3" />
             <circle cx="6" cy="12" r="3" />
@@ -22,13 +24,15 @@ export default function SummaryCard() {
             <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
           </svg>
           <span data-i18n="btnShare">Bagikan</span>
-        </button>
+          </button>
+        </div>
       </div>
 
       <div className="summary-top">
         <div className="summary-left">
           <p className="summary-label" id="summary-period-label" data-i18n="monthlyExpenses">Pengeluaran Bulanan</p>
           <h2 className="summary-amount" id="total-month">Rp 0</h2>
+          <p className="summary-total-sub hidden" id="summary-total-sub"></p>
         </div>
         <div className="summary-right-actions">
           <div id="summary-trend-badge" className="trend-badge hidden" aria-live="polite">
@@ -58,6 +62,7 @@ export default function SummaryCard() {
         <div className="progress-track">
           <div className="progress-fill" id="budget-progress" style={{ width: '0%' }}></div>
         </div>
+        <div id="budget-status-notice" className="budget-status-notice hidden" role="status"></div>
       </div>
 
       <div className="summary-stats">

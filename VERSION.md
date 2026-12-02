@@ -82,3 +82,21 @@ Pembaruan besar untuk pengalaman mobile, kolaborasi sosial, akurasi scan struk, 
   - Fitur **Social Level** (`Lv.1`–`Lv.5`) yang menghitung seberapa sering teman berinteraksi lewat Split Bill maupun transaksi lainnya.
 - **Filter Periode Quarter & Multi-Bulan**:
   - Filter periode di Dashboard mendukung pemilihan **banyak bulan sekaligus** (Select All / Clear All), pengelompokan per **Quarter (`Q1`–`Q4`)** 3 bulan per baris, serta tombol **Terapkan / Apply**.
+
+---
+
+## v1.3 — Quarter Badge Streak, Analitik Kategori & Periode Dinamis
+
+Pembaruan sistem kedisiplinan anggaran, analitik pengeluaran, dan tampilan toko:
+
+- **Quarter Badge Streak & Notifikasi Batas Anggaran**:
+  - Badge dihitung **per tahun berjalan** sesuai tahun pada dropdown periode yang dipilih (**`Total Badge (YYYY): X/4`**), lengkap dengan informasi **berapa bulan lagi** yang dibutuhkan untuk mendapatkan +1 Badge berikutnya.
+  - Dapatkan **+1 Badge Streak** setiap kali berhasil menjaga pengeluaran **3 bulan berturut-turut (1 quarter) di bawah batas anggaran per bulan**.
+  - Jika pada bulan/quarter berikutnya ada pengeluaran yang **melebihi limit bulanan 1x saja**, streak terputus dan **jumlah Badge Streak tahun tersebut langsung berkurang 1** (`min. 0`).
+  - Dilengkapi **notifikasi peringatan over-budget** beranimasi serta **badge streak per tahun** tersimpan otomatis di data pengguna.
+- **Rata-rata Periode, Tren Berjenjang & Analitik Kategori Interaktif**:
+  - Pemilihan periode **Quarter**, **Tahunan**, maupun **Custom multi-bulan** menampilkan **rata-rata pengeluaran per bulan** sekaligus **total keseluruhan periode**, dibandingkan dengan **Batas Anggaran / Bulan**.
+  - Perbandingan tren kini menghitung periode sebanding (tahun vs tahun sebelumnya, quarter vs quarter sebelumnya seperti `Q2` vs `Q1` dan `Q1` vs `Q4` tahun sebelumnya) dengan warna berjenjang **Amber (`#F59E0B`)**, **Oranye (`#F97316`)**, dan **Merah (`#EF4444`)** serta `-` jika `0` vs `0`.
+  - Diagram **Pengeluaran per Kategori** menampilkan nama kategori penuh, nominal, persentase, dan jumlah struk di tengah diagram; klik baris kategori di bawah untuk melihat rincian struknya.
+- **Daftar Toko Terkonsolidasi di Toko Teratas**:
+  - Seluruh riwayat toko, pencarian, dan detail tanggal kunjungan + rincian item yang dibeli kini menyatu langsung di kartu **Toko Teratas** di Dashboard.

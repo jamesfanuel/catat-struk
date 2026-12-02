@@ -13,8 +13,8 @@ const TOUR_STEPS = {
     },
     {
       icon: '📊',
-      title: 'Budget & Category Analytics',
-      desc: 'Monitor your monthly/yearly spending, set a target budget, and inspect your Top Merchants sorted by total expenses or visit count.',
+      title: 'Budget, Quarter Streak & Categories',
+      desc: 'Monitor monthly or averaged Quarter/Yearly spending against your monthly limit. Earn +1 Badge per 3 consecutive under-budget months up to 4/4 per year (based on the selected year), plus see how many months remain for the next streak — exceeding the limit even once deducts 1 Badge! Click any Category or Top Merchant to view full receipt & item details.',
     },
     {
       icon: '💼',
@@ -50,8 +50,8 @@ const TOUR_STEPS = {
     },
     {
       icon: '📊',
-      title: 'Analitik Anggaran & Kategori',
-      desc: 'Pantau pengeluaran bulanan/tahunan, atur batas anggaran, dan cek Toko Teratas berdasarkan total belanja atau jumlah kunjungan.',
+      title: 'Anggaran, Badge Streak & Kategori',
+      desc: 'Pantau pengeluaran bulanan maupun rata-rata Quarter/Tahunan terhadap Batas Anggaran / Bulan. Raih Total Badge 0/4–4/4 per tahun sesuai tahun yang dipilih (3 bulan berturut-turut di bawah limit = +1 Badge, lengkap dengan info sisa bulan menuju streak berikutnya) — melebihi limit 1x saja mengurangi 1 Badge! Klik Kategori atau Toko Teratas untuk detail struk & item.',
     },
     {
       icon: '💼',

@@ -10,25 +10,23 @@ import { sendTemplateEmail } from '@/lib/server/email-service';
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
-    const username = String(body.username || '').trim();
-    const email = String(body.email || '').trim().toLowerCase();
+    const email = String(body.email || body.username || '').trim().toLowerCase();
+    const phoneDigits = String(body.phone || '').replace(/\D/g, '');
 
-    if (!username) {
-      return NextResponse.json({ ok: false, error: 'Username wajib diisi.' }, { status: 400 });
-    }
     if (!email || !email.includes('@')) {
       return NextResponse.json({ ok: false, error: 'Alamat email wajib diisi dengan format yang valid.' }, { status: 400 });
     }
+    if (body.phone !== undefined && (!phoneDigits || phoneDigits.length < 9 || phoneDigits.length > 15)) {
+      return NextResponse.json({ ok: false, error: 'No. Handphone (WhatsApp) wajib diisi (9-15 digit).' }, { status: 400 });
+    }
 
+    const username = email;
     const [existingUser, existingEmail] = await Promise.all([
       getUserByUsername(username),
       getUserByEmail(email),
     ]);
-    if (existingUser) {
-      return NextResponse.json({ ok: false, error: 'Username sudah terdaftar. Silakan login.' }, { status: 409 });
-    }
-    if (existingEmail) {
-      return NextResponse.json({ ok: false, error: 'Email sudah digunakan oleh akun lain.' }, { status: 409 });
+    if (existingUser || existingEmail) {
+      return NextResponse.json({ ok: false, error: 'Email sudah terdaftar. Silakan masuk.' }, { status: 409 });
     }
 
     const otp = String(crypto.randomInt(100000, 999999));

@@ -25,8 +25,11 @@ const LOGIN_I18N = {
     signUpTitle: 'Create CatatStruk Account',
     signInDesc: 'Sign in with your account to view and record receipts.',
     signUpDesc: 'Register your account with email OTP verification.',
-    usernameOrEmail: 'Username or Email',
-    usernamePlaceholder: 'Enter username or email',
+    usernameOrEmail: 'Email',
+    usernamePlaceholder: 'name@email.com',
+    phoneLabel: 'Phone Number (WhatsApp)',
+    phonePlaceholder: 'e.g. 081234567890',
+    errPhoneRequired: 'WhatsApp phone number is required (9-15 digits).',
     emailOtp: 'Email (OTP)',
     password: 'Password',
     passwordPlaceholder: 'Enter password',
@@ -70,8 +73,11 @@ const LOGIN_I18N = {
     signUpTitle: 'Daftar Akun CatatStruk',
     signInDesc: 'Masuk dengan akun Anda untuk melihat dan mencatat struk.',
     signUpDesc: 'Daftar akun baru dengan verifikasi OTP email.',
-    usernameOrEmail: 'Username atau Email',
-    usernamePlaceholder: 'Masukkan username atau email',
+    usernameOrEmail: 'Email',
+    usernamePlaceholder: 'name@email.com',
+    phoneLabel: 'No. Handphone (WhatsApp)',
+    phonePlaceholder: 'cth: 081234567890',
+    errPhoneRequired: 'No. Handphone (WhatsApp) wajib diisi (9-15 digit).',
     emailOtp: 'Email (OTP)',
     password: 'Password',
     passwordPlaceholder: 'Masukkan password',
@@ -115,8 +121,11 @@ const LOGIN_I18N = {
     signUpTitle: 'CatatStrukアカウント作成',
     signInDesc: 'アカウントでログインしてレシートを確認・記録します。',
     signUpDesc: 'メールOTP認証で新規アカウントを登録します。',
-    usernameOrEmail: 'ユーザー名またはメール',
-    usernamePlaceholder: 'ユーザー名またはメールを入力',
+    usernameOrEmail: 'メール',
+    usernamePlaceholder: 'name@email.com',
+    phoneLabel: '電話番号 (WhatsApp)',
+    phonePlaceholder: '081234567890',
+    errPhoneRequired: 'WhatsApp電話番号は必須です。',
     emailOtp: 'メール (OTP)',
     password: 'パスワード',
     passwordPlaceholder: 'パスワードを入力',
@@ -160,8 +169,11 @@ const LOGIN_I18N = {
     signUpTitle: 'Crear cuenta en CatatStruk',
     signInDesc: 'Inicia sesión con tu cuenta para ver y registrar recibos.',
     signUpDesc: 'Registra tu cuenta con verificación OTP por correo.',
-    usernameOrEmail: 'Usuario o correo',
-    usernamePlaceholder: 'Ingresa usuario o correo',
+    usernameOrEmail: 'Correo electrónico',
+    usernamePlaceholder: 'name@email.com',
+    phoneLabel: 'Número de WhatsApp',
+    phonePlaceholder: '081234567890',
+    errPhoneRequired: 'El número de WhatsApp es obligatorio.',
     emailOtp: 'Correo (OTP)',
     password: 'Contraseña',
     passwordPlaceholder: 'Ingresa tu contraseña',
@@ -205,8 +217,11 @@ const LOGIN_I18N = {
     signUpTitle: 'CatatStruk 계정 만들기',
     signInDesc: '계정으로 로그인하여 영수증을 확인하고 기록하세요.',
     signUpDesc: '이메일 OTP 인증으로 새 계정을 등록하세요.',
-    usernameOrEmail: '아이디 또는 이메일',
-    usernamePlaceholder: '아이디 또는 이메일 입력',
+    usernameOrEmail: '이메일',
+    usernamePlaceholder: 'name@email.com',
+    phoneLabel: '휴대폰 번호 (WhatsApp)',
+    phonePlaceholder: '081234567890',
+    errPhoneRequired: 'WhatsApp 번호는 필수입니다.',
     emailOtp: '이메일 (OTP)',
     password: '비밀번호',
     passwordPlaceholder: '비밀번호 입력',
@@ -250,8 +265,11 @@ const LOGIN_I18N = {
     signUpTitle: '注册 CatatStruk 账号',
     signInDesc: '使用您的账号登录以查看和记录小票。',
     signUpDesc: '通过邮箱 OTP 验证注册新账号。',
-    usernameOrEmail: '用户名或邮箱',
-    usernamePlaceholder: '输入用户名或邮箱',
+    usernameOrEmail: '邮箱',
+    usernamePlaceholder: 'name@email.com',
+    phoneLabel: '手机号 (WhatsApp)',
+    phonePlaceholder: '081234567890',
+    errPhoneRequired: '请填写有效的 WhatsApp 手机号。',
     emailOtp: '邮箱 (OTP)',
     password: '密码',
     passwordPlaceholder: '输入密码',
@@ -327,11 +345,10 @@ export default function LoginPageView() {
   const [lang, setLang] = useState('en');
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const langWrapRef = useRef(null);
-  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [sheetUrl, setSheetUrl] = useState('');
   const [otp, setOtp] = useState('');
   const [otpToken, setOtpToken] = useState('');
   const [error, setError] = useState('');
@@ -352,23 +369,74 @@ export default function LoginPageView() {
       document.documentElement.setAttribute('data-theme', savedTheme === 'dark' ? 'dark' : 'light');
       setLang(getSavedLang());
 
+      // Auto-download Android APK when opened on mobile browser (once per session, skip inside APK)
+      const isInNativeApk = /CatatStrukApp/i.test(navigator.userAgent);
+      const isMobileBrowser = !isInNativeApk && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth <= 768);
+      if (isMobileBrowser && !sessionStorage.getItem('catatstruk_apk_autodl')) {
+        sessionStorage.setItem('catatstruk_apk_autodl', '1');
+        const a = document.createElement('a');
+        a.href = '/downloads/CatatStruk.apk';
+        a.download = 'CatatStruk.apk';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
       const raw = localStorage.getItem('catatstruk_auth_v1');
       const auth = raw ? JSON.parse(raw) : null;
       if (auth?.token && auth?.user?.username) {
         setSavedLang(lang);
-      window.location.replace('/');
+        window.location.replace('/');
+        return;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const oauthToken = params.get('oauth_token');
+      const oauthErr = params.get('oauth_error');
+      if (oauthErr) {
+        const errMap = {
+          google_not_configured: 'Google Sign-In belum dikonfigurasi (isi GOOGLE_OAUTH_CLIENT_ID & GOOGLE_OAUTH_CLIENT_SECRET di .env).',
+          apple_not_configured: 'Apple Sign-In belum dikonfigurasi (isi APPLE_CLIENT_ID di .env).',
+          email_not_verified: 'Email dari akun Google/Apple belum terverifikasi.',
+          oauth_failed: 'Login OAuth gagal atau dibatalkan.',
+        };
+        setError(errMap[oauthErr] || errMap.oauth_failed);
+        window.history.replaceState({}, '', '/login');
+      } else if (oauthToken) {
+        setBusy(true);
+        fetch('/api/auth/verify', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${oauthToken}` },
+        })
+          .then((r) => r.json())
+          .then((d) => {
+            if (d?.ok && d?.user) {
+              localStorage.setItem('catatstruk_auth_v1', JSON.stringify({ user: d.user, token: oauthToken }));
+              if (d.user.sheet_url) localStorage.setItem('catatstruk_sheet_session_v1', d.user.sheet_url);
+              sessionStorage.setItem('catatstruk_unlocked_path', '/');
+              localStorage.setItem('catatstruk_last_activity_v1', String(Date.now()));
+              window.location.replace('/');
+            } else {
+              setError('Sesi OAuth tidak valid.');
+              setBusy(false);
+            }
+          })
+          .catch(() => {
+            setError('Gagal memverifikasi sesi OAuth.');
+            setBusy(false);
+          });
       }
     } catch { }
   }, []);
 
   useEffect(() => {
     if (mode !== 'login') return;
-    const g = readLocalGuard(username);
+    const g = readLocalGuard(email);
     const rem = g.locked ? 0 : Math.max(0, Math.ceil((g.cooldownUntil - Date.now()) / 1000));
     setAttempts(g.attempts);
     setAccountLocked(g.locked);
     setCooldownSeconds(rem);
-  }, [username, mode]);
+  }, [email, mode]);
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -412,8 +480,8 @@ export default function LoginPageView() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        username: username.trim(),
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -427,8 +495,8 @@ export default function LoginPageView() {
   };
 
   const handleSendUnlockOtp = async () => {
-    const cleanUser = username.trim();
-    if (!cleanUser || busy) return;
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || busy) return;
     setBusy(true);
     setError('');
     setInfo('');
@@ -436,7 +504,7 @@ export default function LoginPageView() {
       const res = await fetch('/api/auth/unlock-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'send', identifier: cleanUser }),
+        body: JSON.stringify({ action: 'send', identifier: cleanEmail }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
@@ -455,8 +523,8 @@ export default function LoginPageView() {
 
   const handleVerifyUnlockOtp = async (e) => {
     e.preventDefault();
-    const cleanUser = username.trim();
-    if (!cleanUser || !unlockOtp.trim() || !unlockOtpToken || busy) return;
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !unlockOtp.trim() || !unlockOtpToken || busy) return;
     setBusy(true);
     setError('');
     setInfo('');
@@ -466,7 +534,7 @@ export default function LoginPageView() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'verify',
-          identifier: cleanUser,
+          identifier: cleanEmail,
           otp: unlockOtp.trim(),
           otpToken: unlockOtpToken,
         }),
@@ -476,7 +544,7 @@ export default function LoginPageView() {
         setError(data.error || lt.errInvalidOtp);
         return;
       }
-      writeLocalGuard(cleanUser, null);
+      writeLocalGuard(cleanEmail, null);
       setAttempts(0);
       setAccountLocked(false);
       setCooldownSeconds(0);
@@ -499,15 +567,16 @@ export default function LoginPageView() {
     setError('');
     setInfo('');
 
-    const cleanUser = username.trim();
-    if (!cleanUser || !password) {
-      setError(lt.errRequired);
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@') || !password) {
+      setError(lt.errEmailRequired);
       return;
     }
 
     if (mode === 'register') {
-      if (!email.trim()) {
-        setError(lt.errEmailRequired);
+      const phoneDigits = phone.replace(/\D/g, '');
+      if (!phoneDigits || phoneDigits.length < 9 || phoneDigits.length > 15) {
+        setError(lt.errPhoneRequired || 'No. Handphone (WhatsApp) wajib diisi.');
         return;
       }
       if (password !== confirmPassword) {
@@ -518,6 +587,8 @@ export default function LoginPageView() {
         setBusy(true);
         try {
           await requestRegisterOtp();
+        } catch {
+          setError(lt.errNetwork);
         } finally {
           setBusy(false);
         }
@@ -536,10 +607,10 @@ export default function LoginPageView() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: cleanUser,
-          email: mode === 'register' ? email.trim() : '',
+          username: cleanEmail,
+          email: cleanEmail,
+          phone: mode === 'register' ? phone.trim() : '',
           password,
-          sheetUrl: mode === 'register' ? sheetUrl.trim() : '',
           otp: mode === 'register' ? otp.trim() : '',
           otpToken: mode === 'register' ? otpToken : '',
         }),
@@ -556,7 +627,7 @@ export default function LoginPageView() {
           setAttempts(nextAttempts);
           setAccountLocked(isLocked);
           setCooldownSeconds(cd);
-          writeLocalGuard(cleanUser, {
+          writeLocalGuard(cleanEmail, {
             attempts: nextAttempts,
             locked: isLocked,
             cooldownUntil: cd > 0 ? Date.now() + cd * 1000 : 0,
@@ -567,7 +638,7 @@ export default function LoginPageView() {
         return;
       }
 
-      writeLocalGuard(cleanUser, null);
+      writeLocalGuard(cleanEmail, null);
       try {
         localStorage.setItem('catatstruk_auth_v1', JSON.stringify({ user: data.user, token: data.token }));
         localStorage.removeItem('catatstruk_transactions_v1');
@@ -590,272 +661,363 @@ export default function LoginPageView() {
   };
 
   return (
-    <div className="login-page-shell">
-      <div className="login-page-topbar">
-        <div className="brand">
-          <div className="brand-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-              <path d="M8 7h8M8 11h8M8 15h5" />
-            </svg>
+    <div className="login-page-root">
+      <div className="login-bg-showcase" aria-hidden="true">
+        <div className="bg-mock-card bg-mock-left">
+          <div className="bg-mock-emerald">
+            <span className="bg-mock-pill">November 2026</span>
+            <p className="bg-mock-lbl">Monthly Expenses</p>
+            <strong className="bg-mock-amt">Rp 1.450.000</strong>
+            <span className="bg-mock-trend">▼▼ -24%</span>
+            <div className="bg-mock-bar"><span style={{ width: '48%' }}></span></div>
           </div>
-          <div>
-            <h1>CatatStruk</h1>
-            <span className="brand-sub">{lt.brandSub}</span>
+          <div className="bg-mock-row">
+            <span>🍜 Makanan &amp; Minuman</span>
+            <strong>Rp 620.000</strong>
+          </div>
+          <div className="bg-mock-row">
+            <span>🛒 Belanja Harian</span>
+            <strong>Rp 480.000</strong>
+          </div>
+          <div className="bg-mock-row">
+            <span>🚗 Transportasi</span>
+            <strong>Rp 350.000</strong>
           </div>
         </div>
 
-        <div ref={langWrapRef} className={`lang-dropdown-wrap${langMenuOpen ? ' open' : ''}`}>
-          <button
-            type="button"
-            className="icon-btn lang-toggle-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              setLangMenuOpen((prev) => !prev);
-            }}
-            aria-haspopup="listbox"
-            aria-expanded={langMenuOpen}
-            aria-label="Select Language"
-          >
-            <span>{(LANG_OPTIONS.find((o) => o.value === lang) || LANG_OPTIONS[0]).short}</span>
-            <svg className="custom-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
-          <div className="custom-select-menu lang-dropdown-menu" role="listbox" aria-hidden={!langMenuOpen}>
-            {LANG_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                role="option"
-                aria-selected={lang === opt.value}
-                className={`custom-select-option${lang === opt.value ? ' selected' : ''}`}
-                onClick={() => {
-                  setLang(setSavedLang(opt.value));
-                  setLangMenuOpen(false);
-                }}
-              >
-                <span className="custom-option-text">
-                  <strong>{opt.label}</strong>
-                </span>
-                <span className="custom-option-check" aria-hidden="true">✓</span>
-              </button>
-            ))}
+        <div className="bg-mock-card bg-mock-right">
+          <div className="bg-mock-head">
+            <span className="bg-mock-dot"></span>
+            <strong>✨ AI Receipt Scan</strong>
+          </div>
+          <div className="bg-mock-scan-photo">
+            <div className="bg-mock-scan-paper">
+              <div className="bg-mock-scan-line"></div>
+              <span>RECEIPT #042</span>
+              <small>Kopi Kenangan • 27 Nov</small>
+            </div>
+          </div>
+          <div className="bg-mock-receipt">
+            <div className="bg-mock-r-top">
+              <strong>Kopi Kenangan</strong>
+              <span>27 Nov 2026</span>
+            </div>
+            <div className="bg-mock-r-line"><span>Kopi Susu Gula Aren</span><span>Rp 28.000</span></div>
+            <div className="bg-mock-r-line"><span>Service 2% + Tax 10%</span><span>Rp 3.416</span></div>
+            <div className="bg-mock-r-total">
+              <span>Total</span>
+              <strong>Rp 31.416</strong>
+            </div>
+          </div>
+          <div className="bg-mock-sheet-pill">📊 Google Sheet Synced ✓</div>
+        </div>
+
+        <div className="bg-mock-card bg-mock-bottom-left">
+          <div className="bg-mock-head">
+            <span className="bg-mock-dot"></span>
+            <strong>🗺️ Itinerary Planner</strong>
+          </div>
+          <div className="bg-mock-itin-hero">
+            <strong>Trip Bali • 3 Hari 2 Malam</strong>
+            <span>Estimasi: Rp 2.850.000 • 3 Orang</span>
+          </div>
+          <div className="bg-mock-row"><span>Day 1 • Seminyak &amp; Sunset</span><strong>Rp 920.000</strong></div>
+          <div className="bg-mock-row"><span>Day 2 • Ubud &amp; Kintamani</span><strong>Rp 1.150.000</strong></div>
+          <div className="bg-mock-row"><span>Day 3 • Oleh-oleh &amp; Bandara</span><strong>Rp 780.000</strong></div>
+        </div>
+
+        <div className="bg-mock-card bg-mock-bottom-right">
+          <div className="bg-mock-head">
+            <span className="bg-mock-dot"></span>
+            <strong>📔 Social Journal</strong>
+          </div>
+          <div className="bg-mock-post">
+            <div className="bg-mock-post-top">
+              <span className="bg-mock-av">D</span>
+              <div><strong>dera</strong><small>Hari ini • Jakarta</small></div>
+            </div>
+            <p className="bg-mock-post-txt">Dinner bareng tim, langsung auto split bill dari struk! 🍜✨</p>
+            <div className="bg-mock-post-meta"><span>🧾 Rp 245.000</span><span>❤️ 14 • 💬 3</span></div>
+          </div>
+          <div className="bg-mock-post" style={{ marginTop: '8px' }}>
+            <div className="bg-mock-post-top">
+              <span className="bg-mock-av">J</span>
+              <div><strong>james</strong><small>Kemarin • Bandung</small></div>
+            </div>
+            <p className="bg-mock-post-txt">Ngopi santai sore, scan struk 3 detik beres ☕</p>
           </div>
         </div>
       </div>
 
-      <div className="login-page-card card">
-        <div className="auth-header" style={{ marginBottom: '10px' }}>
-          <span className="auth-badge">{mode === 'register' ? lt.signUp : lt.signIn}</span>
-          <h2 style={{ margin: '6px 0 4px', fontSize: '1.35rem', fontWeight: 800 }}>
-            {mode === 'register' ? lt.signUpTitle : lt.signInTitle}
-          </h2>
-          <p className="muted">
-            {mode === 'register' ? lt.signUpDesc : lt.signInDesc}
-          </p>
+      <div className="login-page-shell">
+        <div className="login-page-topbar">
+          <div className="brand">
+            <div className="brand-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                <path d="M8 7h8M8 11h8M8 15h5" />
+              </svg>
+            </div>
+            <div>
+              <h1>CatatStruk</h1>
+              <span className="brand-sub">{lt.brandSub}</span>
+            </div>
+          </div>
+
+          <div ref={langWrapRef} className={`lang-dropdown-wrap${langMenuOpen ? ' open' : ''}`}>
+            <button
+              type="button"
+              className="icon-btn lang-toggle-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLangMenuOpen((prev) => !prev);
+              }}
+              aria-haspopup="listbox"
+              aria-expanded={langMenuOpen}
+              aria-label="Select Language"
+            >
+              <span>{(LANG_OPTIONS.find((o) => o.value === lang) || LANG_OPTIONS[0]).short}</span>
+              <svg className="custom-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <div className="custom-select-menu lang-dropdown-menu" role="listbox" aria-hidden={!langMenuOpen}>
+              {LANG_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={lang === opt.value}
+                  className={`custom-select-option${lang === opt.value ? ' selected' : ''}`}
+                  onClick={() => {
+                    setLang(setSavedLang(opt.value));
+                    setLangMenuOpen(false);
+                  }}
+                >
+                  <span className="custom-option-text">
+                    <strong>{opt.label}</strong>
+                  </span>
+                  <span className="custom-option-check" aria-hidden="true">✓</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {mode === 'login' && accountLocked ? (
-          <form onSubmit={handleVerifyUnlockOtp} className="modal-body" style={{ padding: 0 }}>
-            <p className="form-error">
-              {lt.lockedMsg(attempts, MAX_ATTEMPTS)}
-            </p>
-            <div className="field">
-              <label htmlFor="unlock-username">{lt.usernameOrEmail}</label>
-              <input
-                type="text"
-                id="unlock-username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-              />
-            </div>
-            {!unlockOtpToken ? (
-              <button type="button" className="btn btn-primary btn-full" onClick={handleSendUnlockOtp} disabled={busy}>
-                {lt.sendUnlockOtp}
+        <div className="login-page-card card">
+          <div className="auth-header" style={{ marginBottom: '10px' }}>
+            <div className="view-tabs view-tabs-inline" role="tablist" style={{ marginBottom: '12px' }}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'login'}
+                className={`view-tab${mode === 'login' ? ' active' : ''}`}
+                onClick={() => switchMode('login')}
+                disabled={busy}
+              >
+                {lt.signIn}
               </button>
-            ) : (
-              <>
-                <div className="field">
-                  <label htmlFor="unlock-otp">
-                    {`OTP (${unlockMaskedEmail || 'Email'})`}
-                  </label>
-                  <div className="input-with-btn">
-                    <input
-                      type="text"
-                      id="unlock-otp"
-                      inputMode="numeric"
-                      maxLength={6}
-                      placeholder={lt.otpPlaceholder}
-                      value={unlockOtp}
-                      onChange={(e) => setUnlockOtp(e.target.value)}
-                      required
-                    />
-                    <button type="button" className="btn btn-secondary" onClick={handleSendUnlockOtp} disabled={busy}>
-                      {lt.resend}
-                    </button>
-                  </div>
-                </div>
-                <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
-                  {lt.verifyOtpUnlock}
-                </button>
-              </>
-            )}
-            {info && <p className="muted" style={{ color: 'var(--primary)', fontWeight: 600 }}>{info}</p>}
-            {error && <p className="form-error">{error}</p>}
-          </form>
-        ) : (
-          <form onSubmit={handleSubmit} className="modal-body" style={{ padding: 0 }}>
-            <div className="field">
-              <label htmlFor="login-page-username">
-                {lt.usernameOrEmail} <span className="req-star" aria-hidden="true">*</span>
-              </label>
-              <input
-                type="text"
-                id="login-page-username"
-                required
-                autoComplete="username"
-                placeholder={lt.usernamePlaceholder}
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-              />
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'register'}
+                className={`view-tab${mode === 'register' ? ' active' : ''}`}
+                onClick={() => switchMode('register')}
+                disabled={busy}
+              >
+                {lt.signUp}
+              </button>
             </div>
+            <h2 style={{ margin: '6px 0 4px', fontSize: '1.35rem', fontWeight: 800 }}>
+              {mode === 'register' ? lt.signUpTitle : lt.signInTitle}
+            </h2>
+            <p className="muted">
+              {mode === 'register' ? lt.signUpDesc : lt.signInDesc}
+            </p>
+          </div>
 
-            {mode === 'register' && (
+          {mode === 'login' && accountLocked ? (
+            <form onSubmit={handleVerifyUnlockOtp} className="modal-body" style={{ padding: 0 }}>
+              <p className="form-error">
+                {lt.lockedMsg(attempts, MAX_ATTEMPTS)}
+              </p>
+              <div className="field">
+                <label htmlFor="unlock-username">{lt.usernameOrEmail}</label>
+                <input
+                  type="email"
+                  id="unlock-username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+              {!unlockOtpToken ? (
+                <button type="button" className="btn btn-primary btn-full" onClick={handleSendUnlockOtp} disabled={busy}>
+                  {lt.sendUnlockOtp}
+                </button>
+              ) : (
+                <>
+                  <div className="field">
+                    <label htmlFor="unlock-otp">
+                      {`OTP (${unlockMaskedEmail || 'Email'})`}
+                    </label>
+                    <div className="input-with-btn">
+                      <input
+                        type="text"
+                        id="unlock-otp"
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder={lt.otpPlaceholder}
+                        value={unlockOtp}
+                        onChange={(e) => setUnlockOtp(e.target.value)}
+                        required
+                      />
+                      <button type="button" className="btn btn-secondary" onClick={handleSendUnlockOtp} disabled={busy}>
+                        {lt.resend}
+                      </button>
+                    </div>
+                  </div>
+                  <button type="submit" className="btn btn-primary btn-full" disabled={busy}>
+                    {lt.verifyOtpUnlock}
+                  </button>
+                </>
+              )}
+              {info && <p className="muted" style={{ color: 'var(--primary)', fontWeight: 600 }}>{info}</p>}
+              {error && <p className="form-error">{error}</p>}
+            </form>
+          ) : (
+            <form onSubmit={handleSubmit} className="login-form-body" noValidate>
               <div className="field">
                 <label htmlFor="login-page-email">
-                  {lt.emailOtp} <span className="req-star" aria-hidden="true">*</span>
+                  {lt.usernameOrEmail} <span className="req-star" aria-hidden="true">*</span>
                 </label>
                 <input
                   type="email"
                   id="login-page-email"
                   required
                   autoComplete="email"
-                  placeholder="name@email.com"
+                  placeholder={lt.usernamePlaceholder}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
-            )}
 
-            <div className="field">
-              <label htmlFor="login-page-password">
-                {lt.password} <span className="req-star" aria-hidden="true">*</span>
-              </label>
-              <PasswordInput
-                id="login-page-password"
-                required
-                disabled={mode === 'login' && cooldownSeconds > 0}
-                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                placeholder={lt.passwordPlaceholder}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-
-            {mode === 'login' && attempts > 0 && !accountLocked && (
-              <p className="muted" style={{ color: '#b45309', fontWeight: 600 }}>
-                {lt.attemptsMsg(attempts, MAX_ATTEMPTS, cooldownSeconds)}
-              </p>
-            )}
-
-            {mode === 'register' && (
-              <>
+              {mode === 'register' && (
                 <div className="field">
-                  <label htmlFor="login-page-confirm">
-                    {lt.confirmPassword}
-                  </label>
-                  <PasswordInput
-                    id="login-page-confirm"
-                    required
-                    autoComplete="new-password"
-                    placeholder={lt.confirmPlaceholder}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                  />
-                </div>
-
-                <div className="field">
-                  <label htmlFor="login-page-sheet">
-                    {lt.sheetLink}
+                  <label htmlFor="login-page-phone">
+                    {lt.phoneLabel || 'No. Handphone (WhatsApp)'} <span className="req-star" aria-hidden="true">*</span>
                   </label>
                   <input
-                    type="url"
-                    id="login-page-sheet"
-                    placeholder="https://docs.google.com/spreadsheets/d/..."
-                    value={sheetUrl}
-                    onChange={(e) => setSheetUrl(e.target.value)}
+                    type="tel"
+                    id="login-page-phone"
+                    required
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder={lt.phonePlaceholder || '081234567890'}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
                   />
                 </div>
+              )}
 
-                {otpToken && (
+              <div className="field">
+                <label htmlFor="login-page-password">
+                  {lt.password} <span className="req-star" aria-hidden="true">*</span>
+                </label>
+                <PasswordInput
+                  id="login-page-password"
+                  required
+                  disabled={mode === 'login' && cooldownSeconds > 0}
+                  autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                  placeholder={lt.passwordPlaceholder}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+
+              {mode === 'login' && attempts > 0 && !accountLocked && (
+                <p className="muted" style={{ color: '#b45309', fontWeight: 600 }}>
+                  {lt.attemptsMsg(attempts, MAX_ATTEMPTS, cooldownSeconds)}
+                </p>
+              )}
+
+              {mode === 'register' && (
+                <>
                   <div className="field">
-                    <label htmlFor="login-page-otp">
-                      {lt.otpLabel}
+                    <label htmlFor="login-page-confirm">
+                      {lt.confirmPassword} <span className="req-star" aria-hidden="true">*</span>
                     </label>
-                    <div className="input-with-btn">
-                      <input
-                        type="text"
-                        id="login-page-otp"
-                        inputMode="numeric"
-                        maxLength={6}
-                        placeholder={lt.otpPlaceholder}
-                        autoComplete="one-time-code"
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value)}
-                      />
-                      <button type="button" className="btn btn-secondary" onClick={requestRegisterOtp} disabled={busy}>
-                        {lt.resend}
-                      </button>
-                    </div>
-                    <small className="muted">
-                      {lt.otpHint}
-                    </small>
+                    <PasswordInput
+                      id="login-page-confirm"
+                      required
+                      autoComplete="new-password"
+                      placeholder={lt.confirmPlaceholder}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                    />
                   </div>
-                )}
-              </>
-            )}
 
-            {info && (
-              <p className="muted" style={{ color: 'var(--primary)', fontWeight: 600 }}>
-                {info}
-              </p>
-            )}
-            {error && <p className="form-error">{error}</p>}
+                  {otpToken && (
+                    <div className="field">
+                      <label htmlFor="login-page-otp">
+                        {lt.otpLabel}
+                      </label>
+                      <div className="input-with-btn">
+                        <input
+                          type="text"
+                          id="login-page-otp"
+                          inputMode="numeric"
+                          maxLength={6}
+                          placeholder={lt.otpPlaceholder}
+                          autoComplete="one-time-code"
+                          value={otp}
+                          onChange={(e) => setOtp(e.target.value)}
+                        />
+                        <button type="button" className="btn btn-secondary" onClick={requestRegisterOtp} disabled={busy}>
+                          {lt.resend}
+                        </button>
+                      </div>
+                      <small className="muted">
+                        {lt.otpHint}
+                      </small>
+                    </div>
+                  )}
+                </>
+              )}
 
-            <div className="modal-footer auth-footer-center" style={{ padding: '8px 0 0', border: 'none' }}>
-              <button
-                type="submit"
-                className="btn btn-primary btn-full"
-                disabled={busy || (mode === 'login' && cooldownSeconds > 0)}
-              >
-                {mode === 'register'
-                  ? otpToken
-                    ? lt.verifyOtpSignUp
-                    : lt.sendOtpContinue
-                  : cooldownSeconds > 0
-                    ? lt.waitBtn(cooldownSeconds)
-                    : lt.signIn}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-full"
-                onClick={() => switchMode(mode === 'register' ? 'login' : 'register')}
-                disabled={busy}
-              >
-                {mode === 'register' ? lt.toSignIn : lt.toSignUp}
-              </button>
-            </div>
-          </form>
-        )}
+              {info && (
+                <p className="muted" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+                  {info}
+                </p>
+              )}
+              {error && <p className="form-error">{error}</p>}
+
+              <div className="modal-footer auth-footer-center" style={{ padding: '8px 0 0', border: 'none', overflow: 'visible' }}>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-full"
+                  disabled={busy || (mode === 'login' && cooldownSeconds > 0)}
+                >
+                  {mode === 'register'
+                    ? otpToken
+                      ? lt.verifyOtpSignUp
+                      : lt.sendOtpContinue
+                    : cooldownSeconds > 0
+                      ? lt.waitBtn(cooldownSeconds)
+                      : lt.signIn}
+                </button>
+              </div>
+
+            </form>
+          )}
+        </div>
+
+        <LoadingOverlay
+          visible={busy}
+          text={mode === 'register' ? lt.creatingAccount : lt.signingIn}
+          ariaLabel="Authenticating"
+        />
       </div>
-
-      <LoadingOverlay
-        visible={busy}
-        text={mode === 'register' ? lt.creatingAccount : lt.signingIn}
-        ariaLabel="Authenticating"
-      />
     </div>
   );
 }

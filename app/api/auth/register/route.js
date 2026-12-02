@@ -14,21 +14,19 @@ import { writeAuditLog } from '@/lib/server/audit-service';
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
-    const { username, email = '', password, sheetUrl = '', otp = '', otpToken = '' } = body;
-    const cleanUser = String(username || '').trim();
-    const cleanEmail = String(email || '').trim().toLowerCase();
+    const { email = '', phone = '', password, otp = '', otpToken = '' } = body;
+    const cleanEmail = String(email || body.username || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').replace(/[^\d+]/g, '').trim();
+    const cleanUser = cleanEmail;
 
-    if (!cleanUser || !password) {
-      return NextResponse.json({ ok: false, error: 'Username dan password wajib diisi.' }, { status: 400 });
-    }
-    if (!/^[a-zA-Z0-9._-]+$/.test(cleanUser)) {
-      return NextResponse.json(
-        { ok: false, error: 'Username tidak boleh mengandung spasi (gunakan huruf, angka, titik, underscore, atau strip, misal: nama.kamu).' },
-        { status: 400 }
-      );
-    }
     if (!cleanEmail || !cleanEmail.includes('@')) {
       return NextResponse.json({ ok: false, error: 'Email wajib diisi untuk pendaftaran.' }, { status: 400 });
+    }
+    if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 9) {
+      return NextResponse.json({ ok: false, error: 'No. Handphone (WhatsApp) wajib diisi.' }, { status: 400 });
+    }
+    if (!password) {
+      return NextResponse.json({ ok: false, error: 'Password wajib diisi.' }, { status: 400 });
     }
     if (!otp || !otpToken || !verifyOtpToken({ otpToken, username: cleanUser, email: cleanEmail, otp })) {
       return NextResponse.json({ ok: false, error: 'Kode OTP salah atau sudah kadaluarsa.' }, { status: 400 });
@@ -38,14 +36,11 @@ export async function POST(request) {
       getUserByUsername(cleanUser),
       getUserByEmail(cleanEmail),
     ]);
-    if (existingUser) {
-      return NextResponse.json({ ok: false, error: 'Username sudah terdaftar. Silakan login.' }, { status: 409 });
-    }
-    if (existingEmail) {
-      return NextResponse.json({ ok: false, error: 'Email sudah terdaftar.' }, { status: 409 });
+    if (existingUser || existingEmail) {
+      return NextResponse.json({ ok: false, error: 'Email sudah terdaftar. Silakan masuk.' }, { status: 409 });
     }
 
-    const created = await createUserInDb({ username: cleanUser, email: cleanEmail, password, sheetUrl });
+    const created = await createUserInDb({ username: cleanUser, email: cleanEmail, phone: cleanPhone, password, sheetUrl: '' });
     const userNumber = await countUsersInDb();
     const user = sanitizeUser(created);
     await writeAuditLog({

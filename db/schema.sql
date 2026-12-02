@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   username VARCHAR(64) UNIQUE NOT NULL,
   email VARCHAR(255) DEFAULT '',
+  phone VARCHAR(255) DEFAULT '',
   password VARCHAR(255) NOT NULL,
   is_premium_until DATE DEFAULT '9999-01-01',
   sheet_url TEXT DEFAULT '',
@@ -11,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- Jika tabel sudah terlanjur dibuat sebelumnya, jalankan migrasi ini di SQL Editor Supabase:
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255) DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(255) DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_premium_until DATE DEFAULT '9999-01-01';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS sheet_url TEXT DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS seen_version VARCHAR(32) DEFAULT '';

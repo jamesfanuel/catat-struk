@@ -6,10 +6,13 @@ import AppNavigation from '@/components/AppNavigation';
 import CustomSelect from '@/components/CustomSelect';
 import LoadingOverlay from '@/components/LoadingOverlay';
 import { I18N, getSavedLang } from '@/lib/i18n';
-
-function formatRupiah(num) {
-  return 'Rp ' + Math.max(0, Math.round(Number(num) || 0)).toLocaleString('id-ID');
-}
+import {
+  ITINERARY_CURRENCIES,
+  getCurrencyMeta,
+  resolvePlanCurrency,
+  formatItineraryMoney,
+  computeConfirmedAgendaActual,
+} from '@/lib/itinerary-currency';
 
 function getStorageKey() {
   try {
@@ -36,6 +39,9 @@ export default function ItineraryPage() {
   const [lang, setLang] = useState('en');
   const [isLoading, setIsLoading] = useState(true);
   const [authReady, setAuthReady] = useState(false);
+  const [editingActualId, setEditingActualId] = useState('');
+  const [editingActualName, setEditingActualName] = useState('');
+  const [editingActualText, setEditingActualText] = useState('');
 
   useEffect(() => {
     setLang(getSavedLang());
@@ -153,7 +159,7 @@ export default function ItineraryPage() {
         ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {}),
       };
       fetch('/api/itineraries', {
-        method: 'POST',
+        method: 'PUT',
         headers,
         body: JSON.stringify({ itineraries: next }),
       }).catch(() => { });
@@ -212,6 +218,39 @@ export default function ItineraryPage() {
     updateActivePlan({ items: (activePlan.items || []).filter((i) => i.id !== itemId) });
   };
 
+  const handleConfirmMatch = (itemId) => {
+    if (!activePlan) return;
+    const nextItems = (activePlan.items || []).map((it) => {
+      if (it.id !== itemId) return it;
+      if (it.confirmed === 'match') {
+        const { confirmed, actualCost, ...rest } = it;
+        return rest;
+      }
+      return { ...it, confirmed: 'match', actualCost: Number(it.cost) || 0 };
+    });
+    updateActivePlan({ items: nextItems });
+    if (editingActualId === itemId) setEditingActualId('');
+  };
+
+  const handleSaveActual = (itemId) => {
+    if (!activePlan) return;
+    const val = Math.max(0, parseInt(String(editingActualText).replace(/[^\d]/g, ''), 10) || 0);
+    const nextName = String(editingActualName || '').trim();
+    const nextItems = (activePlan.items || []).map((it) =>
+      it.id === itemId
+        ? { ...it, activity: nextName || it.activity, confirmed: 'edited', actualCost: val }
+        : it
+    );
+    updateActivePlan({ items: nextItems });
+    setEditingActualId('');
+    setEditingActualName('');
+    setEditingActualText('');
+  };
+
+  const planCurrency = resolvePlanCurrency(activePlan);
+  const curMeta = getCurrencyMeta(planCurrency);
+  const fmtMoney = (n) => formatItineraryMoney(n, planCurrency);
+
   const limit = Math.max(0, Number(activePlan?.limit) || 0);
   const allItems = activePlan?.items || [];
   const plannedTotal = allItems.reduce((s, it) => s + (Number(it.cost) || 0), 0);
@@ -224,10 +263,40 @@ export default function ItineraryPage() {
   const linkedTxs = activePlan
     ? transactions.filter((t) => t.status !== 'outstanding' && t.itineraryId === activePlan.id)
     : [];
-  const actualSpent = linkedTxs.reduce((s, t) => s + (Number(t.total) || 0), 0);
+  const linkedOutstandingTxs = activePlan
+    ? transactions.filter((t) => t.status === 'outstanding' && t.itineraryId === activePlan.id)
+    : [];
+  const linkedReceiptsTotal = linkedTxs.reduce((s, t) => s + (Number(t.total) || 0), 0);
+  const incomingSplitTotal = linkedOutstandingTxs.reduce((s, t) => s + (Number(t.total) || 0), 0);
+  const personalConfirmedActual = computeConfirmedAgendaActual(allItems.filter((it) => it.payMode !== 'split'));
+  const splitConfirmedActual = computeConfirmedAgendaActual(allItems.filter((it) => it.payMode === 'split'));
+  const confirmedAgendaTotal = personalConfirmedActual + splitConfirmedActual;
+  const actualSpent = linkedReceiptsTotal + confirmedAgendaTotal;
   const remaining = limit > 0 ? limit - actualSpent : 0;
-  const effectiveUsed = actualSpent > 0 ? actualSpent : plannedTotal;
+  const effectiveUsed = actualSpent;
   const pct = limit > 0 ? Math.round((effectiveUsed / limit) * 100) : 0;
+
+  const handleOutstandingAction = async (txId, action) => {
+    try {
+      const authRaw = localStorage.getItem('catatstruk_auth_v1');
+      const auth = authRaw ? JSON.parse(authRaw) : null;
+      if (!auth?.token) return;
+      const method = action === 'accept' ? 'PATCH' : 'DELETE';
+      const url = action === 'accept' ? '/api/transactions' : `/api/transactions?id=${encodeURIComponent(txId)}`;
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+        body: action === 'accept' ? JSON.stringify({ id: txId, action: 'accept_outstanding' }) : undefined,
+      });
+      if (res.ok) {
+        setTransactions((prev) =>
+          action === 'accept'
+            ? prev.map((t) => (t.id === txId ? { ...t, status: 'expense' } : t))
+            : prev.filter((t) => t.id !== txId)
+        );
+      }
+    } catch { }
+  };
 
   // Group agenda per hari
   const dayMap = new Map();
@@ -284,13 +353,13 @@ export default function ItineraryPage() {
               />
             </div>
             <div className="field">
-              <label>{t.itinLimitLbl}</label>
+              <label>{lang === 'en' ? `Budget Limit (${planCurrency})` : `Batas Anggaran (${planCurrency})`}</label>
               <div className="currency-input">
-                <span className="currency-prefix">Rp</span>
+                <span className="currency-prefix">{curMeta.symbol.trim()}</span>
                 <input
                   type="text"
                   inputMode="numeric"
-                  value={limit > 0 ? limit.toLocaleString('id-ID') : ''}
+                  value={limit > 0 ? limit.toLocaleString(curMeta.locale) : ''}
                   onChange={(e) => {
                     const num = Math.max(0, parseInt(e.target.value.replace(/[^\d]/g, ''), 10) || 0);
                     updateActivePlan({ limit: num });
@@ -298,6 +367,17 @@ export default function ItineraryPage() {
                   placeholder="2.000.000"
                 />
               </div>
+            </div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label>💱 {lang === 'en' ? 'Destination Currency' : 'Mata Uang Negara Tujuan'}</label>
+              <CustomSelect
+                value={planCurrency}
+                onChange={(val) => {
+                  const nextItems = (activePlan?.items || []).map((it) => ({ ...it, currency: val }));
+                  updateActivePlan({ currency: val, items: nextItems });
+                }}
+                options={ITINERARY_CURRENCIES.map((c) => ({ value: c.code, label: c.label }))}
+              />
             </div>
             {groupsData.groups.length > 0 && (
               <div className="field full" style={{ gridColumn: '1 / -1' }}>
@@ -327,31 +407,41 @@ export default function ItineraryPage() {
             <div className="itinerary-stats-row">
               <div className="itin-stat-cell">
                 <span>{t.itinMaxBudget}</span>
-                <strong>{limit > 0 ? formatRupiah(limit) : '-'}</strong>
+                <strong>{limit > 0 ? fmtMoney(limit) : '-'}</strong>
               </div>
               <div className="itin-stat-cell">
                 <span>{t.itinUsedReceipts}</span>
-                <strong>{formatRupiah(actualSpent)}</strong>
+                <strong>{fmtMoney(actualSpent)}</strong>
               </div>
               <div className="itin-stat-cell">
                 <span>{t.itinRemaining}</span>
                 <strong className={limit > 0 && remaining < 0 ? 'over-limit' : ''}>
-                  {limit > 0 ? `${remaining < 0 ? '-' : ''}${formatRupiah(Math.abs(remaining))}` : '-'}
+                  {limit > 0 ? `${remaining < 0 ? '-' : ''}${fmtMoney(Math.abs(remaining))}` : '-'}
                 </strong>
               </div>
             </div>
             <div className="itinerary-budget-top">
               <span>{t.itinPlannedTotal}</span>
-              <strong>{limit > 0 ? `${formatRupiah(plannedTotal)} / ${formatRupiah(limit)}` : formatRupiah(plannedTotal)}</strong>
+              <strong>{limit > 0 ? `${fmtMoney(plannedTotal)} / ${fmtMoney(limit)}` : fmtMoney(plannedTotal)}</strong>
             </div>
             <div className="itin-split-summary-row">
               <div className="itin-split-pill personal">
                 <span>👤 {lang === 'en' ? 'Personal Pay' : 'Bayar Sendiri'}</span>
-                <strong>{formatRupiah(personalPlanned)}</strong>
+                <strong>{fmtMoney(personalConfirmedActual > 0 ? personalConfirmedActual : personalPlanned)}</strong>
+                <small className="muted" style={{ fontSize: '0.7rem' }}>
+                  {lang === 'en' ? `Plan: ${fmtMoney(personalPlanned)}` : `Plan: ${fmtMoney(personalPlanned)} • Aktual: ${fmtMoney(personalConfirmedActual)}`}
+                </small>
               </div>
               <div className="itin-split-pill split">
                 <span>👥 {lang === 'en' ? 'Split Bill' : 'Split Bill'}{groupMembersCount > 1 ? ` (${groupMembersCount} org)` : ''}</span>
-                <strong>{formatRupiah(splitPlanned)}{groupMembersCount > 1 && splitPlanned > 0 ? ` • ${formatRupiah(splitPerPerson)}/org` : ''}</strong>
+                <strong>{fmtMoney(splitConfirmedActual + incomingSplitTotal)}</strong>
+                <small className="muted" style={{ fontSize: '0.7rem' }}>
+                  {splitConfirmedActual + incomingSplitTotal > 0
+                    ? (lang === 'en'
+                      ? `${groupMembersCount > 1 ? `${fmtMoney(Math.round((splitConfirmedActual + incomingSplitTotal) / groupMembersCount))}/person • ` : ''}Bills: ${fmtMoney(incomingSplitTotal)}`
+                      : `${groupMembersCount > 1 ? `${fmtMoney(Math.round((splitConfirmedActual + incomingSplitTotal) / groupMembersCount))}/org • ` : ''}Tagihan Masuk: ${fmtMoney(incomingSplitTotal)}`)
+                    : (lang === 'en' ? 'Waiting for split bill (0)' : 'Belum ada tagihan masuk (0)')}
+                </small>
               </div>
             </div>
             <div className="itinerary-progress-track">
@@ -362,12 +452,12 @@ export default function ItineraryPage() {
             </div>
             {limit > 0 && effectiveUsed > limit && (
               <div className="itinerary-limit-warning danger">
-                🚨 Melebihi Limit! Pengeluaran melewati batas sebesar {formatRupiah(effectiveUsed - limit)} ({pct}%).
+                🚨 Melebihi Limit! Pengeluaran aktual melewati batas sebesar {fmtMoney(effectiveUsed - limit)} ({pct}%).
               </div>
             )}
             {limit > 0 && effectiveUsed <= limit && pct >= 80 && (
               <div className="itinerary-limit-warning warn">
-                ⚠️ Mendekati Limit! Sudah mencapai {pct}% dari batas (sisa {formatRupiah(limit - effectiveUsed)}).
+                ⚠️ Mendekati Limit! Sudah mencapai {pct}% dari batas (sisa {fmtMoney(limit - effectiveUsed)}).
               </div>
             )}
           </div>
@@ -388,16 +478,16 @@ export default function ItineraryPage() {
                 <input type="text" value={activity} onChange={(e) => setActivity(e.target.value)} placeholder="e.g. Train Ticket, Hotel, Lunch..." required />
               </div>
               <div className="field itin-cost-col">
-                <label>{t.itinCostLbl}</label>
+                <label>{t.itinCostLbl} ({planCurrency})</label>
                 <div className="currency-input">
-                  <span className="currency-prefix">Rp</span>
+                  <span className="currency-prefix">{curMeta.symbol.trim()}</span>
                   <input
                     type="text"
                     inputMode="numeric"
                     value={costText}
                     onChange={(e) => {
                       const num = Math.max(0, parseInt(e.target.value.replace(/[^\d]/g, ''), 10) || 0);
-                      setCostText(num > 0 ? num.toLocaleString('id-ID') : '');
+                      setCostText(num > 0 ? num.toLocaleString(curMeta.locale) : '');
                     }}
                     placeholder="0"
                   />
@@ -451,57 +541,169 @@ export default function ItineraryPage() {
                 </div>
               )}
               <div className="itinerary-timeline">
-              {(selectedDay === 'all' ? sortedDays : sortedDays.filter((d) => d === selectedDay)).map((dNum) => {
-                const items = dayMap.get(dNum).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-                const sub = items.reduce((s, it) => s + (Number(it.cost) || 0), 0);
-                return (
-                  <div key={dNum} className="itin-day-group">
-                    <div className="itin-day-header">
-                      <span className="itin-day-pill">Hari {dNum}</span>
-                      <span className="itin-day-subtotal">Subtotal: <strong>{formatRupiah(sub)}</strong></span>
-                    </div>
-                    <div className="itin-day-rows">
-                      {items.map((it) => (
-                        <div key={it.id} className="itin-row">
-                          <div className="itin-time-col">
-                            <span className="itin-time-badge">{it.time || '00:00'}</span>
-                            <span className="itin-dot" aria-hidden="true" />
-                          </div>
-                          <div className="itin-card">
-                            <div className="itin-card-info">
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                <strong>{it.activity}</strong>
-                                <span className={`itin-mode-tag ${it.payMode === 'split' ? 'split' : 'personal'}`}>
-                                  {it.payMode === 'split'
-                                    ? `👥 Split Bill${groupMembersCount > 1 && it.cost > 0 ? ` (${formatRupiah(Math.round(it.cost / groupMembersCount))}/org)` : ''}`
-                                    : `👤 ${lang === 'en' ? 'Personal' : 'Bayar Sendiri'}`}
-                                </span>
+                {(selectedDay === 'all' ? sortedDays : sortedDays.filter((d) => d === selectedDay)).map((dNum) => {
+                  const items = dayMap.get(dNum).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+                  const sub = items.reduce((s, it) => s + (Number(it.cost) || 0), 0);
+                  return (
+                    <div key={dNum} className="itin-day-group">
+                      <div className="itin-day-header">
+                        <span className="itin-day-pill">Hari {dNum}</span>
+                        <span className="itin-day-subtotal">Subtotal: <strong>{fmtMoney(sub)}</strong></span>
+                      </div>
+                      <div className="itin-day-rows">
+                        {items.map((it) => {
+                          const isEditing = editingActualId === it.id;
+                          const matchedBills = [...linkedOutstandingTxs, ...linkedTxs].filter((tx) => {
+                            if (tx.itineraryItemId && tx.itineraryItemId === it.id) return true;
+                            const act = String(it.activity || '').trim().toLowerCase();
+                            const hay = `${tx.merchant || ''} ${tx.notes || ''}`.toLowerCase();
+                            return act.length >= 4 && hay.includes(act);
+                          });
+                          const matchedBillsTotal = matchedBills.reduce((s, tx) => s + (Number(tx.total) || 0), 0);
+                          const actualVal = it.confirmed === 'edited'
+                            ? Number(it.actualCost) || 0
+                            : (it.confirmed === 'match' ? Number(it.cost) || 0 : (matchedBillsTotal > 0 ? matchedBillsTotal : null));
+                          const displayPlanAmt = Number(it.cost) || 0;
+                          return (
+                            <div key={it.id} className="itin-row">
+                              <div className="itin-time-col">
+                                <span className="itin-time-badge">{it.time || '00:00'}</span>
+                                <span className="itin-dot" aria-hidden="true" />
                               </div>
-                              <span className="itin-cost">{it.cost > 0 ? formatRupiah(it.cost) : 'Gratis / Rp 0'}</span>
+                              <div className="itin-card" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '8px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                                  <div className="itin-card-info">
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                      <strong>{it.activity}</strong>
+                                      <span className={`itin-mode-tag ${it.payMode === 'split' ? 'split' : 'personal'}`}>
+                                        {it.payMode === 'split'
+                                          ? `👥 Split Bill${groupMembersCount > 1 && it.cost > 0 ? ` (${fmtMoney(Math.round(it.cost / groupMembersCount))}/org)` : ''}`
+                                          : `👤 ${lang === 'en' ? 'Personal' : 'Bayar Sendiri'}`}
+                                      </span>
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '2px' }}>
+                                      <span className="itin-cost">
+                                        {it.payMode === 'split' && displayPlanAmt === 0 && matchedBillsTotal === 0
+                                          ? (lang === 'en' ? 'No amount yet (0)' : 'Belum ada nominal (0)')
+                                          : `Plan: ${fmtMoney(displayPlanAmt)}`}
+                                      </span>
+                                      {actualVal !== null && (
+                                        <span className={`itin-actual-badge ${it.confirmed === 'edited' || matchedBillsTotal > 0 ? 'is-edited' : 'is-match'}`}>
+                                          {it.confirmed === 'match'
+                                            ? `✓ ${lang === 'en' ? 'Matches Plan' : 'Sesuai Plan'}`
+                                            : matchedBillsTotal > 0 && !it.confirmed
+                                              ? `👥 ${lang === 'en' ? 'Split Bill' : 'Tagihan Masuk'}: ${fmtMoney(matchedBillsTotal)}`
+                                              : `✓ ${lang === 'en' ? 'Actual' : 'Aktual'}: ${fmtMoney(actualVal)}`}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <button type="button" className="btn-del-itin-item" onClick={() => handleDeleteItem(it.id)} title="Hapus agenda">&times;</button>
+                                </div>
+                                {isEditing ? (
+                                  <div className="itin-actual-edit-row" style={{ flexWrap: 'wrap' }}>
+                                    <input
+                                      type="text"
+                                      style={{ flex: '1 1 200px' }}
+                                      value={editingActualName}
+                                      onChange={(e) => setEditingActualName(e.target.value)}
+                                      placeholder={lang === 'en' ? 'Activity / item name...' : 'Nama agenda / item...'}
+                                    />
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      style={{ flex: '1 1 130px' }}
+                                      value={editingActualText}
+                                      onChange={(e) => {
+                                        const n = Math.max(0, parseInt(e.target.value.replace(/[^\d]/g, ''), 10) || 0);
+                                        setEditingActualText(formatItineraryMoney(n, planCurrency));
+                                      }}
+                                      placeholder={fmtMoney(it.cost || 0)}
+                                      autoFocus
+                                    />
+                                    <button type="button" className="btn btn-primary" style={{ padding: '6px 12px', fontSize: '0.78rem' }} onClick={() => handleSaveActual(it.id)}>
+                                      {lang === 'en' ? 'Save' : 'Simpan'}
+                                    </button>
+                                    <button type="button" className="btn btn-secondary" style={{ padding: '6px 10px', fontSize: '0.78rem' }} onClick={() => setEditingActualId('')}>
+                                      {lang === 'en' ? 'Cancel' : 'Batal'}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="itin-confirm-actions">
+                                    <button
+                                      type="button"
+                                      className={`itin-confirm-btn${it.confirmed === 'match' ? ' active' : ''}`}
+                                      onClick={() => handleConfirmMatch(it.id)}
+                                    >
+                                      ✓ {lang === 'en' ? 'Matches Plan' : 'Sesuai Plan'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className={`itin-confirm-btn edit${it.confirmed === 'edited' ? ' active' : ''}`}
+                                      onClick={() => {
+                                        setEditingActualId(it.id);
+                                        setEditingActualName(it.activity || '');
+                                        const seedVal = it.confirmed === 'edited' ? Number(it.actualCost) || 0 : Number(it.cost) || 0;
+                                        setEditingActualText(formatItineraryMoney(seedVal, planCurrency));
+                                      }}
+                                    >
+                                      ✎ {lang === 'en' ? 'Edit Actual' : 'Ubah Aktual'}
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                            <button type="button" className="btn-del-itin-item" onClick={() => handleDeleteItem(it.id)} title="Hapus agenda">&times;</button>
-                          </div>
-                        </div>
-                      ))}
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
               </div>
             </>
+          )}
+
+          {linkedOutstandingTxs.length > 0 && (
+            <div className="itinerary-linked-txs" style={{ borderColor: 'rgba(245, 158, 11, 0.45)', background: 'rgba(245, 158, 11, 0.06)' }}>
+              <div className="itin-linked-head">
+                <strong>👥 {lang === 'en' ? `Incoming Split Bills (${linkedOutstandingTxs.length})` : `Tagihan Split Bill Masuk (${linkedOutstandingTxs.length})`}</strong>
+                <span>{fmtMoney(incomingSplitTotal)}</span>
+              </div>
+              <ul className="itin-linked-list">
+                {linkedOutstandingTxs.map((tx) => {
+                  const sender = String(tx.sharedBy || 'Friend').replace(/^@+/, '');
+                  return (
+                    <li key={tx.id} style={{ flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                        <span>{tx.merchant} ({tx.date}) • @{sender}</span>
+                        <strong>{fmtMoney(tx.total)}</strong>
+                      </div>
+                      <div className="itin-confirm-actions">
+                        <button type="button" className="btn btn-primary" style={{ padding: '4px 10px', fontSize: '0.74rem' }} onClick={() => handleOutstandingAction(tx.id, 'accept')}>
+                          {lang === 'en' ? 'Accept & Move to Expense' : 'Terima & Masuk Pengeluaran'}
+                        </button>
+                        <button type="button" className="btn btn-danger-outline" style={{ padding: '4px 10px', fontSize: '0.74rem' }} onClick={() => handleOutstandingAction(tx.id, 'reject')}>
+                          {lang === 'en' ? 'Decline' : 'Tolak'}
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
 
           {linkedTxs.length > 0 && (
             <div className="itinerary-linked-txs">
               <div className="itin-linked-head">
                 <strong>🧾 Struk Terhubung ({linkedTxs.length})</strong>
-                <span>-{formatRupiah(actualSpent)}</span>
+                <span>-{fmtMoney(linkedReceiptsTotal)}</span>
               </div>
               <ul className="itin-linked-list">
                 {linkedTxs.map((t) => (
                   <li key={t.id}>
                     <span>{t.merchant} ({t.date})</span>
-                    <strong>{formatRupiah(t.total)}</strong>
+                    <strong>{fmtMoney(t.total)}</strong>
                   </li>
                 ))}
               </ul>

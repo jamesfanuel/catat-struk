@@ -14,6 +14,10 @@ export const PUBLIC_API_PATHS = new Set([
   '/api/auth/register',
   '/api/auth/send-otp',
   '/api/auth/unlock-otp',
+  '/api/auth/oauth/google',
+  '/api/auth/oauth/google/callback',
+  '/api/auth/oauth/apple',
+  '/api/auth/oauth/apple/callback',
   '/api/admin/login',
   '/api/version',
 ]);
